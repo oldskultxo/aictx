@@ -5,6 +5,8 @@ description: "AICTX ships generated integration artifacts for Claude Code and Co
 
 # AICTX Agent integrations
 
+Use the transfer branch of the generated skill when AGENTS.md contains “AICTX task transfers”. For older checkouts, follow the classic instructions below. Refresh installed plugin copies when upgrading. [Task transfer guide](TRANSFERS.md)
+
 ## Locations
 
 - Codex packaged integration: `integrations/codex/plugins/aictx/`

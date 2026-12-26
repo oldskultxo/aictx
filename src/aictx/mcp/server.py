@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any, BinaryIO
 
 from .._version import __version__
@@ -77,12 +78,16 @@ def handle_request(req: dict[str, Any], *, repo: str, profile: str, agent_id: st
         if adapter_id:
             args.setdefault("adapter_id", adapter_id)
         known = {tool["name"] for tool in tool_specs()}
-        if name not in known:
+        if name == "aictx_transfer" and Path(str(args["repo"])).resolve() != Path(repo).resolve():
+            payload = error("invalid_request", "Use the configured worktree for transfers")
+        elif name not in known:
             payload = call_tool(name, args)
         elif name not in allowed_tools(profile):
             payload = error("permission_denied", f"Tool not allowed by {profile} profile", {"tool": name, "profile": profile})
         else:
             payload = call_tool(name, args)
+        if name == "aictx_transfer":
+            return _result(req, {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, separators=(",", ":"))}], "isError": not payload.get("ok", False)})
         return _result(req, {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], "structuredContent": payload, "isError": not bool(payload.get("ok", False))})
     if method == "resources/list":
         return _result(req, {"resources": list_resources()})

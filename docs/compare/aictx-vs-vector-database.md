@@ -5,6 +5,8 @@ description: "Compare vector databases with AICTX repo-local operational memory 
 
 # AICTX vs Vector Databases
 
+Compare recovery by exact task ID, drift detection and measured end-to-end cost. See the [evaluation protocol](../BENCHMARKS.md). [Task transfer guide](../TRANSFERS.md)
+
 Vector databases retrieve semantically similar chunks. AICTX stores operational execution evidence and continuity: active work, failed paths, decisions, handoffs and validation hints for coding agents.
 
 AICTX is not a vector database. Its memory is repo-local, inspectable, and focused on what happened during work.

@@ -5,6 +5,8 @@ description: "Learn how AICTX finalization produces compact user-facing summarie
 
 # Execution Summary
 
+Transfer finish returns a receipt with ID, revision and status. Inspect the full record on demand. The human-facing summary below belongs to classic finalize. [Task transfer guide](TRANSFERS.md)
+
 AICTX finalization returns a deterministic summary for the coding agent.
 `agent_summary_text` is the compact user-facing surface. `last_execution_summary.md` is the detailed diagnostic surface.
 

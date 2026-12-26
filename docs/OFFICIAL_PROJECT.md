@@ -5,6 +5,8 @@ description: "Canonical identity for the official AICTX website, GitHub reposito
 
 # Official AICTX project identity
 
+Development builds include local task transfers. Check `aictx transfer --help` before relying on this interface in a published package. [Task transfer guide](TRANSFERS.md)
+
 AICTX is the official Python `aictx` package and CLI for repo-local continuity and operational memory for coding agents.
 
 AICTX is maintained by Santi Santamaria / oldskultxo and published from the canonical `oldskultxo/aictx` GitHub repository.

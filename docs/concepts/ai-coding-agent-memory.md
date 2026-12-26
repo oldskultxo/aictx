@@ -5,6 +5,8 @@ description: "Learn what AI coding agent memory means in AICTX: repo-local work 
 
 # AI Coding Agent Memory
 
+A transfer selects one task explicitly. Broad repository memory remains a separate classic capability. [Task transfer guide](../TRANSFERS.md)
+
 AI coding agent memory is useful only when it helps the next session continue real repository work. In AICTX, that means recorded task state, failures, handoffs, decisions and evidence rather than a vague transcript.
 
 In AICTX, memory is repo-local and operational. It is not a hidden model memory feature or a cloud knowledge base.

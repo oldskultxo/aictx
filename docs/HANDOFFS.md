@@ -5,6 +5,8 @@ description: "Preserve decisions, next steps, and handoff context between AI cod
 
 # Handoffs and Decisions
 
+For an explicit handoff, checkpoint by ID and pass the ID to the next agent. A transfer resume never reads the global last handoff. The repository-level handoff and decision files below belong to classic mode. [Task transfer guide](TRANSFERS.md)
+
 Handoffs and Decisions preserve explicit continuity between executions.
 
 They answer:

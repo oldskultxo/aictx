@@ -5,6 +5,8 @@ description: "Generate a local, deterministic Markdown and Mermaid map of curren
 
 # Continuity View
 
+This view visualizes classic state. Use `aictx transfer history ID` to inspect task revisions independently. [Task transfer guide](TRANSFERS.md)
+
 AICTX Continuity View is the fastest way to see what a future agent will inherit from the repository. It renders current operational continuity as local Markdown and Mermaid: active Work State, handoffs, failures, execution contracts, execution summaries, RepoMap hints, working-tree changes, and portable continuity status.
 
 Short claim:

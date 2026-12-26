@@ -5,6 +5,8 @@ description: "Use AICTX as repo-local Codex memory for coding-agent continuity, 
 
 # Codex Memory with AICTX
 
+Pass a stable ID to the next session in the same checkout. Use `aictx transfer resume ID` and review any drift. The classic workflow below remains available. [Task transfer guide](../TRANSFERS.md)
+
 Use AICTX with Codex when you want each new session to start from recorded repo facts instead of re-reading the project from scratch. AICTX is Codex-first repo-local memory for coding-agent continuity: resume useful context, work normally, finalize factual evidence.
 
 AICTX does not replace Codex. It provides repo-local operational memory that Codex can use through repository instructions and CLI commands.

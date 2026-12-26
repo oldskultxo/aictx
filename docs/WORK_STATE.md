@@ -5,6 +5,8 @@ description: "Learn how AICTX Work State preserves suspended active-task context
 
 # Work State
 
+Classic Work State has one active pointer. For simultaneous tasks use distinct transfer IDs. Each ID has an independent revision and explicit scope. Classic task thread IDs do not implicitly resolve as transfers. [Task transfer guide](TRANSFERS.md)
+
 Work State is AICTX’s repo-local artifact for suspended active-task continuity.
 
 It answers:

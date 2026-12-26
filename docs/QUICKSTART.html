@@ -79,117 +79,25 @@ ul.flow{color:var(--muted);padding-left:1.2rem}
 
     <main>
       <section class="hero">
-        <div>
-          <div class="eyebrow">Quickstart</div>
-          <h1>Try AICTX in 60 seconds.</h1>
-          <p class="lead">Install once, initialize the repo, then let supported agents resume before work and finalize evidence after work.</p>
-          <p class="lead">The whole product is built around one loop:</p>
-          <pre><code>resume before work -&gt; work normally -&gt; finalize evidence -&gt; next session continues</code></pre>
-        </div>
-        <div class="card">
-          <span class="pill">install → init → use your agent</span>
-          <pre><code>pip install aictx
-aictx install
-aictx init
-
-# Then keep using your coding agent.
-# Supported agents are instructed to:
-# resume context → work → finalize continuity</code></pre>
-          <p class="muted">You install and initialize AICTX. Supported agents are instructed to resume before work and finalize after work. Everything is stored locally under <code>.aictx/</code>.</p>
-          <p class="muted">Optional check:</p>
-          <pre><code>aictx --version
-aictx doctor --repo . --json</code></pre>
-        </div>
-      </section>
-
-      <section class="section">
-        <h2>Fresh repos start with little continuity</h2>
-        <p class="muted">A new repo may not have much to resume yet. That is expected: AICTX becomes useful as agents finalize work and leave Work State, failures, decisions, or handoffs behind.</p>
-      </section>
-
-      <section class="section">
-        <h2>MCP support</h2>
-        <p class="muted">By default, <code>aictx install</code> prepares AICTX MCP runtime metadata and <code>aictx init</code> writes repo-local MCP config for compatible clients.</p>
-        <div class="grid">
-          <div class="card">
-            <h3>Launch local stdio server</h3>
-            <pre><code>aictx mcp-server --repo . --profile full</code></pre>
+          <div>
+            <div class="eyebrow">Task transfers</div>
+            <h1>Try a handoff</h1>
+            <p class="lead">Install from the development checkout with <code>python -m pip install .</code>. In a trusted project, save a checkpoint and open a second session in the same directory.</p>
+            <p><a href="/TRANSFERS.html">Read the protocol</a> · <a href="/BENCHMARKS.html">Measure recovery</a></p>
           </div>
           <div class="card">
-            <h3>Inspect MCP setup</h3>
-            <pre><code>aictx mcp status --repo .</code></pre>
+            <pre><code>aictx init --workflow transfer --yes
+aictx transfer start DOC-17 --goal "Review setup"
+aictx transfer checkpoint DOC-17 --revision 1 --file README.md --next-action "Check requirements"
+aictx transfer resume DOC-17</code></pre>
+            <p>Inspect drift before using a checkpoint. Pass the latest revision to each write. Use <code>aictx transfer history DOC-17</code> to audit earlier revisions.</p>
           </div>
-          <div class="card">
-            <h3>Opt out</h3>
-            <pre><code>aictx install --no-mcp
-aictx init --no-mcp</code></pre>
-          </div>
-        </div>
-        <p class="muted">Agents should prefer MCP tools such as <code>aictx_resume</code>, <code>aictx_finalize</code>, and <code>aictx_view</code> when available, and fall back to CLI commands otherwise.</p>
-      </section>
-
-      <section class="section">
-        <h2>Interactive install</h2>
-        <p class="muted">Installation prepares AICTX MCP support by default and will only ask you about enabling recommended RepoMap support using Tree-sitter.</p>
-        <p class="muted">RepoMap uses Tree-sitter to build a compact structural map of files and symbols. It helps agents choose better starting points without reading the whole repo.</p>
-      </section>
-
-      <section class="section">
-        <h2>2. Normal flow example</h2>
-        <ul class="flow">
-          <li>Session starts</li>
-          <li>The user asks for a task</li>
-          <li>AICTX provides the agent with a continuity resume capsule</li>
-        </ul>
-        <pre><code>codex@my-repo · session #12 · awake
-
-Resuming: parser refactor was paused after updating token tests.
-Last progress: `tests/test_parser.py` passes; next step is to update error recovery cases.
-
-────────────────────────────────</code></pre>
-
-        <ul class="flow">
-          <li>Agent performs the task</li>
-          <li>AICTX updates continuity artifacts</li>
-          <li>Agent provides the user with a continuity summary</li>
-        </ul>
-        <pre><code>────────────────────────────────
-AICTX summary
-
-Context: resumed parser refactor from previous session state.
-Map: RepoMap quick ok.
-Saved: updated handoff and continuity state.
-Validation: `pytest -q tests/test_parser.py` passed.
-Next: update parser error recovery cases.
-Details: last_execution_summary.md
-Continuity view file: continuity-map.mmd
-View continuity online: mermaid.live view</code></pre>
-      </section>
-
-      <section class="section">
-        <h2>3. Inspect Continuity View Manually</h2>
-        <pre><code>aictx view --repo .</code></pre>
-        <p class="muted">Default output:</p>
-        <pre><code>.aictx/reports/continuity-view.md
-.aictx/reports/continuity-map.mmd</code></pre>
-        <p class="muted">Not hidden memory. Reviewable operational continuity.</p>
-      </section>
-
-
-      <section class="section">
-        <h2>Agent lifecycle in one minute</h2>
-        <p class="muted">The lifecycle is intentionally small: resume a useful brief, work normally, then finalize factual evidence for the next session.</p>
-        <ul class="flow">
-          <li><code>resume --brief</code> can return a smaller startup payload.</li>
-          <li>Supported integrations get compact runner contracts and guard triggers.</li>
-          <li>Validation expectations are task-aware, so documentation and analysis tasks stay advisory.</li>
-          <li><code>finalize</code> can surface dirty edited files without staging or committing them.</li>
-          <li>Work State can preserve compact discarded hypotheses when an agent explicitly records an abandoned approach.</li>
-          <li>Prior successful strategies can be used internally as bounded hints when they are relevant.</li>
-        </ul>
-      </section>
-
-      <section class="section">
+        </section>
+        <section class="section">
+          <h2>Classic workflow</h2>
+          <p>Existing classic projects keep their guidance. Select <code>aictx init --workflow classic</code> for the classic resume and finalize commands. See <a href="/UPGRADE.html">migration and rollback</a>.</p>
+        </section>
+        <section class="section">
         <h2>Next steps</h2>
         <div class="grid two">
           <div class="card">

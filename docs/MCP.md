@@ -5,6 +5,10 @@ description: "AICTX includes a local Model Context Protocol (MCP) server that ex
 
 # AICTX MCP
 
+## Task-scoped calls
+
+Use `aictx_transfer` with `{"action":"resume","task_id":"API-42"}` on standard or full profiles. The tool returns JSON in one text item and uses the configured checkout. Mutations require the latest revision after start. CLI-only process execution keeps command launching out of MCP. The remaining resume/finalize tools serve classic sessions. [Task transfer guide](TRANSFERS.md)
+
 AICTX MCP gives compatible agents local tool access to the same repo-local continuity exposed by the CLI. Use MCP when the runner supports it; keep CLI fallback for deterministic manual use.
 
 ## Model

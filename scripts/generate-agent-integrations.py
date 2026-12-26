@@ -39,7 +39,7 @@ def license_text() -> str:
 def skill_body(guidance: str) -> str:
     return f"""---
 name: aictx
-description: Use this skill when working in a repository that uses AICTX for repo-local operational continuity. Prefer AICTX MCP tools when available, fall back to CLI commands, resume before substantial work, and finalize factual continuity after work.
+description: Use this skill when working in a repository that uses AICTX for repo-local operational continuity. Prefer AICTX MCP tools when available, fall back to CLI commands, and follow the managed transfer or classic workflow.
 ---
 
 {NOTICE}
@@ -118,7 +118,9 @@ It is MCP-first when AICTX MCP tools are available and CLI-fallback otherwise.
 
 ## Usage
 
-Agents should call AICTX MCP tools when available:
+Follow the managed workflow in AGENTS.md. For task transfers, call `aictx_transfer` or `aictx transfer resume ID` and checkpoint by revision. See [task transfers](https://aictx.org/TRANSFERS.html).
+
+Classic agents should call these MCP tools when available:
 
 - `aictx_resume`
 - `aictx_finalize`
@@ -154,7 +156,9 @@ It is MCP-first when AICTX MCP tools are available and CLI-fallback otherwise.
 
 ## Usage
 
-Agents should call AICTX MCP tools when available:
+Follow the managed workflow in AGENTS.md. For task transfers, call `aictx_transfer` or `aictx transfer resume ID` and checkpoint by revision. See [task transfers](https://aictx.org/TRANSFERS.html).
+
+Classic agents should call these MCP tools when available:
 
 - `aictx_resume`
 - `aictx_finalize`

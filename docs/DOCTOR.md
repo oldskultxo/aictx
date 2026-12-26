@@ -5,6 +5,8 @@ description: "Use `aictx doctor` to inspect installation health, release readine
 
 # Doctor diagnostics
 
+Doctor checks installation and classic lifecycle health. Inspect a transfer directly using `aictx transfer resume ID --full` and `aictx transfer history ID` to audit drift and revision conflicts. [Task transfer guide](TRANSFERS.md)
+
 `aictx doctor` is a read-only diagnostic command. Default mode is a general support check for normal user repositories; `--release-readiness` adds strict checks for the aictx release gate.
 
 ```bash

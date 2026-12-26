@@ -56,7 +56,10 @@ wheel-install-check: check-python package-check
 	"$$TMP_VENV/bin/aictx" --help >/dev/null; \
 	TMP_REPO="$$(mktemp -d)"; \
 	"$$TMP_VENV/bin/aictx" init --repo "$$TMP_REPO" --yes --no-register; \
+	"$$TMP_VENV/bin/aictx" transfer start wheel --goal "Installed package" --repo "$$TMP_REPO" && \
+	"$$TMP_VENV/bin/aictx" transfer resume wheel --repo "$$TMP_REPO" && \
 	"$$TMP_VENV/bin/aictx" internal boot --repo "$$TMP_REPO" >/dev/null
 
 ci: test smoke wheel-install-check
+	$(VENV_PYTHON) benchmarks/continuity.py
 	$(MAKE) clean-temp

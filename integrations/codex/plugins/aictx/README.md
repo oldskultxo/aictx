@@ -13,7 +13,9 @@ It is MCP-first when AICTX MCP tools are available and CLI-fallback otherwise.
 
 ## Usage
 
-Agents should call AICTX MCP tools when available:
+Follow the managed workflow in AGENTS.md. For task transfers, call `aictx_transfer` or `aictx transfer resume ID` and checkpoint by revision. See [task transfers](https://aictx.org/TRANSFERS.html).
+
+Classic agents should call these MCP tools when available:
 
 - `aictx_resume`
 - `aictx_finalize`

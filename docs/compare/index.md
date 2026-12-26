@@ -5,6 +5,8 @@ description: "Compare AICTX repo-local memory and continuity with AGENTS.md, lon
 
 # Compare AICTX
 
+Compare recovery by exact task ID, drift detection and measured end-to-end cost. See the [evaluation protocol](../BENCHMARKS.md). [Task transfer guide](../TRANSFERS.md)
+
 Use these comparisons when you are deciding whether AICTX is the right layer for your workflow. AICTX is a repo-local continuity runtime, not a replacement for instructions, long context, vector databases, or provider chat history.
 
 The goal is not to claim that one tool replaces every other tool. AICTX focuses on operational memory: what happened, what failed, what was decided, and what should happen next.

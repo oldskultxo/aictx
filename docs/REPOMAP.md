@@ -5,6 +5,8 @@ description: "Use AICTX RepoMap to give coding agents lightweight repository str
 
 # RepoMap
 
+RepoMap supports classic discovery. A transfer follows its declared files without indexing the repository or requiring Tree-sitter. [Task transfer guide](TRANSFERS.md)
+
 RepoMap is AICTX’s optional structural lookup layer.
 
 It helps answer:

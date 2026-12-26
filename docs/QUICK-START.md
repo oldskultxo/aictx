@@ -5,87 +5,34 @@ description: "Install, initialize, and inspect AICTX repo-local continuity for c
 
 # Quickstart
 
-AICTX has one default experience:
+## Hand off a task in one checkout
 
-```text
-install -> init -> let the coding agent work
-```
-
-After setup, compatible agents run the lifecycle themselves:
-
-```text
-resume -> work -> finalize
-```
-
-## First five minutes
-
-### 1. Install
+Install the development version with `python -m pip install .` from the source checkout. In the project where the agents will work, run the following.
 
 ```bash
-pip install aictx
-aictx install
+aictx init --workflow transfer --yes
+aictx transfer start demo --goal "Review setup instructions" --agent-id claude
+aictx transfer checkpoint demo --revision 1 --agent-id claude --file README.md --status paused --next-action "Check Python version"
 ```
 
-`aictx install` prepares AICTX runtime metadata and optional global runner integration, such as Codex global files when `~/.codex/` is detected.
-
-### 2. Initialize the repo
-
-From inside the target repository:
+Open a second session in the same directory.
 
 ```bash
-aictx init
+aictx transfer list
+aictx transfer resume demo
 ```
 
-This writes repo-local AICTX state and generated agent guidance such as `AGENTS.md`, `CLAUDE.md`, GitHub Copilot instruction files, and MCP config when supported.
-
-### 3. Verify health
+Check the goal, inspect file drift and complete the review. Use the actual revision returned by resume. If the review succeeded, record your conclusion.
 
 ```bash
-aictx doctor --repo . --json
+aictx transfer finish demo --revision 2 --agent-id codex --status success --summary "Reviewed setup instructions"
 ```
 
-A fresh repo may have little continuity. That is normal. AICTX becomes useful after agents finalize real work.
+A summary records what you reported. To capture a process result see [the check example](TRANSFERS.md). Configure `aictx_transfer` in MCP clients or use the CLI directly. There is no need to run both.
 
-### 4. Use your coding agent normally
+## Existing users
 
-Ask for the work you actually want:
-
-```text
-Fix the parser recovery bug and run the focused parser tests.
-```
-
-A compatible agent should:
-
-1. call `aictx_resume` or `aictx resume --repo . --task "<goal>" --json`;
-2. work normally;
-3. call `aictx_finalize` or `aictx finalize --repo . --status success|failure --summary "<what happened>" --json`.
-
-You should not need to manage AICTX manually during everyday work.
-
-### 5. Inspect what exists
-
-```bash
-aictx view --repo .
-```
-
-Default output:
-
-```text
-.aictx/reports/continuity-view.md
-.aictx/reports/continuity-map.mmd
-```
-
-## Manual lifecycle example
-
-Use this only for inspection, unsupported runners, examples, or debugging:
-
-```bash
-aictx resume --repo . --task "fix the parser recovery bug" --json
-# do work, edit files, run tests
-aictx finalize --repo . --status success --summary "Fixed parser recovery and ran focused parser tests" --json
-```
-
-A later session resumes from repo-local continuity.
+Run `aictx init --workflow classic` for the previous resume/finalize instructions. Existing classic repositories retain that mode on ordinary reinitialization. See [Upgrade](UPGRADE.md).
 
 ## What to read next
 

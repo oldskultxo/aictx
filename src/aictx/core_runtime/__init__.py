@@ -1462,7 +1462,9 @@ def repair_repo_runtime_contract(repo: Path | None = None) -> dict[str, Any]:
     if runtime_path.exists():
         updated.append(runtime_path.as_posix())
 
-    runner_paths = install_repo_runner_integrations(target_repo)
+    from ..agent_runtime import transfer_block, transfer_enabled
+    transfer = transfer_enabled(target_repo)
+    runner_paths = install_repo_runner_integrations(target_repo, transfer=transfer)
     for path in runner_paths:
         path_str = path.as_posix()
         if path.exists():
@@ -1472,7 +1474,7 @@ def repair_repo_runtime_contract(repo: Path | None = None) -> dict[str, Any]:
 
     agents_path = target_repo / "AGENTS.md"
     before = agents_path.read_text(encoding="utf-8") if agents_path.exists() else ""
-    upsert_marked_block(agents_path, render_repo_agents_block())
+    upsert_marked_block(agents_path, transfer_block() if transfer else render_repo_agents_block())
     after = agents_path.read_text(encoding="utf-8") if agents_path.exists() else ""
     if after != before:
         if before:

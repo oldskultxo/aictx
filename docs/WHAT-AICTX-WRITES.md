@@ -5,6 +5,8 @@ description: "Inspect the repo-local and optional portable files AICTX creates d
 
 # What AICTX writes
 
+Transfers use `.aictx/transfers.sqlite3` and temporary SQLite sidecars. Even the first list can initialize the schema. Each task retains its current snapshot and up to 20 revisions. Keep these files private. Classic lifecycle artifacts are separate. [Task transfer guide](TRANSFERS.md)
+
 AICTX is local-first. Most runtime state lives in `.aictx/` inside the repository. Generated agent-instruction files live beside the tools that read them.
 
 Do not hand-edit `.aictx/` during normal work. Use AICTX CLI or MCP tools.
@@ -13,6 +15,7 @@ Do not hand-edit `.aictx/` during normal work. Use AICTX CLI or MCP tools.
 
 | Action | Common writes | Local-only by default | Portable option |
 |---|---|---:|---:|
+| `aictx transfer` | SQLite database and sidecars | Yes | No |
 | `aictx install` | Global/workspace AICTX runtime metadata; optional global Codex integration | Yes | No |
 | `aictx init` | `.aictx/`, runner instruction files, MCP config, `.gitignore` managed block | Yes | Some continuity can be opt-in portable |
 | `aictx resume` | `.aictx/continuity/resume_capsule.md`, `.aictx/continuity/resume_capsule.json`, session/contract traces | Yes | No |

@@ -5,6 +5,8 @@ description: "Official AICTX identity: Python aictx CLI, PyPI package, GitHub ol
 
 # Official AICTX project
 
+Check the source build for task-scoped transfers before using the classic recipes. [Task transfer guide](../TRANSFERS.md)
+
 AICTX is the official Python `aictx` package and CLI for repo-local memory and continuity for coding agents.
 
 ## Canonical identity

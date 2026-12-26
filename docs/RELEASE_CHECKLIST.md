@@ -5,6 +5,8 @@ description: "Checklist for preparing AICTX releases, including version metadata
 
 # Release checklist
 
+Run `python benchmarks/continuity.py`, check fresh and upgraded guidance, test both handoff directions and confirm the installed wheel exposes `aictx transfer --help`. [Task transfer guide](TRANSFERS.md)
+
 ## Release identity
 
 - [ ] `pyproject.toml` version updated

@@ -124,7 +124,7 @@ def test_finalize_execution_updates_active_work_state_conservatively(tmp_path: P
     assert finalized["work_state_updated"]["updated"] is True
     assert finalized["work_state_updated"]["task_id"] == "fix-login-token-refresh"
     assert "src/api/client.ts" in state["active_files"]
-    assert "Command succeeded: pytest -q tests/test_auth.py" in state["verified"]
+    assert state["verified"] == []
     assert "pytest -q tests/test_auth.py" in state["recommended_commands"]
 
 

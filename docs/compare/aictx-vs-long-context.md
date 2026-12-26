@@ -5,6 +5,8 @@ description: "Compare long-context prompts with AICTX repo-local continuity, str
 
 # AICTX vs Long Context
 
+Compare recovery by exact task ID, drift detection and measured end-to-end cost. See the [evaluation protocol](../BENCHMARKS.md). [Task transfer guide](../TRANSFERS.md)
+
 Long context can hold more text in one model interaction. AICTX solves a different problem: preserving the structured repo-local facts that a later coding-agent session should not have to rediscover.
 
 AICTX and long context can work together. Long context helps within a session; AICTX stores operational memory for future sessions.

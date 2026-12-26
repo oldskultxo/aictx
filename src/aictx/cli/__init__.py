@@ -1294,6 +1294,11 @@ def cmd_install(args: argparse.Namespace) -> int:
 
 def cmd_init(args: argparse.Namespace) -> int:
     repo = Path(args.repo or ".").expanduser().resolve()
+    from ..agent_runtime import transfer_block, transfer_enabled
+    mode = getattr(args, "workflow", None)
+    transfer = mode == "transfer" if mode else (
+        transfer_enabled(repo) or not (repo / ".aictx/state.json").exists()
+    )
     gitignore_path = repo / ".gitignore"
     original_gitignore_exists = gitignore_path.exists()
     original_gitignore_text = gitignore_path.read_text(encoding="utf-8") if original_gitignore_exists else ""
@@ -1349,7 +1354,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     install_global_agent_runtime(write_json)
     local_runtime_path = copy_local_agent_runtime(repo)
     prepared = prepare_repo_runtime(repo)
-    runner_integrations = install_repo_runner_integrations(repo)
+    runner_integrations = install_repo_runner_integrations(repo, transfer=transfer)
     mcp_repo_payload = install_repo_mcp_config(repo, profile=mcp_profile) if mcp_enabled else {"enabled": False, "profile": mcp_profile, "transport": "stdio", "changed": False, "files": [], "warnings": []}
     if not update_gitignore:
         if original_gitignore_exists:
@@ -1357,7 +1362,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         elif gitignore_path.exists():
             gitignore_path.unlink()
             runner_integrations = [item for item in runner_integrations if item != gitignore_path]
-    upsert_marked_block(repo / "AGENTS.md", render_repo_agents_block())
+    upsert_marked_block(repo / "AGENTS.md", transfer_block() if transfer else render_repo_agents_block())
     old_override = repo / "AGENTS.override.md"
     remove_marked_block(old_override)
     ws = load_active_workspace()
@@ -1371,7 +1376,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         write_json(PROJECTS_REGISTRY_PATH, registry)
     workspace_root = resolve_workspace_root(repo, ws.roots)
     workspace_agents_path = None
-    if workspace_root:
+    if workspace_root and workspace_root.resolve() != repo:
         workspace_agents_path = workspace_root / "AGENTS.md"
         upsert_marked_block(workspace_agents_path, render_workspace_agents_block())
     repomap_created, repomap_result = _init_repomap_from_global(repo, global_config)
@@ -1436,7 +1441,7 @@ def cmd_workspace_list(args: argparse.Namespace) -> int:
 def should_render_banner(argv: list[str], stdout_is_tty: bool) -> bool:
     if not stdout_is_tty:
         return False
-    if "--no-banner" in argv:
+    if "--no-banner" in argv or "transfer" in argv[:2]:
         return False
     if "--banner" in argv:
         return True
@@ -1457,7 +1462,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--banner", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("-v", "--version", action="version", version=f"aictx {__version__}")
-    sub = parser.add_subparsers(dest="command", required=True, metavar="{install,init,resume,finalize,view,doctor,advanced,clean,uninstall}")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="{install,init,transfer,resume,finalize,view,doctor,advanced,clean,uninstall}")
+
+    from ..transfer_cli import register
+    register(sub)
 
     install = sub.add_parser("install", help="Install global engine home")
     install.add_argument("--workspace-root", help="Initial workspace root")
@@ -1483,6 +1491,7 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--no-register", action="store_true", help="Do not register repo in active workspace")
     init.add_argument("--no-mcp", action="store_true", help="Do not generate repo-local MCP config")
     init.add_argument("--mcp-profile", choices=["readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="Repo-local MCP profile")
+    init.add_argument("--workflow", choices=["classic", "transfer"], help="Choose managed instructions (fresh default: transfer)")
     init.set_defaults(func=cmd_init)
 
     mcp_server = sub.add_parser("mcp-server", help=argparse.SUPPRESS)

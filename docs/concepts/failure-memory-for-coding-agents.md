@@ -5,6 +5,8 @@ description: "Understand failure memory for coding agents and how AICTX records 
 
 # Failure Memory for Coding Agents
 
+A transfer selects one task explicitly. Broad repository memory remains a separate classic capability. [Task transfer guide](../TRANSFERS.md)
+
 Failure memory is repo-local memory of observed failures and their context. It helps future coding-agent sessions avoid blindly repeating known failed paths.
 
 AICTX failure memory is based on observed command, test, build, lint, typecheck, or compilation failures when those facts are captured by the runtime.

@@ -5,6 +5,8 @@ description: "Use AICTX as repo-local shared continuity so Codex, Claude Code, G
 
 # Shared Continuity Across Coding Agents
 
+Pass a stable ID to the next session in the same checkout. Use `aictx transfer resume ID` and review any drift. The classic workflow below remains available. [Task transfer guide](../TRANSFERS.md)
+
 Use shared continuity when different agents touch the same repository and the handoff should survive tool boundaries. Instead of continuity living inside one provider's chat history, AICTX stores operational facts in the repository so another agent can resume from the same state.
 
 This matters when you use different agents for different jobs:
