@@ -180,6 +180,34 @@ def _resolve_portable_continuity(repo: Path, portable_continuity: bool | None) -
     return bool(detected) if detected is not None else False
 
 
+def write_repo_state(repo: Path) -> None:
+    write_json(
+        repo / REPO_STATE_PATH,
+        {
+            "engine_id": "aictx",
+            "engine_name": "aictx",
+            "adapter_id": "generic",
+            "adapter_family": "multi_llm",
+            "provider_capabilities": ["chat_completion", "tool_use", "structured_output", "long_context"],
+            **compat_version_payload(),
+            "repo_root": str(repo),
+        },
+    )
+
+def init_transfer_scaffold(repo: Path, update_gitignore: bool) -> list[str]:
+    base = repo / REPO_STATE_PATH
+    if base.parent.is_symlink() or base.is_symlink():
+        raise ValueError("Expected a local AICTX directory")
+    base.parent.mkdir(parents=True, exist_ok=True)
+    write_portability_state(repo, enabled=False)
+    if update_gitignore:
+        ensure_gitignore(repo)
+    if base.exists():
+        return []
+    write_repo_state(repo)
+    return [str(base)]
+
+
 def init_repo_scaffold(repo: Path, update_gitignore: bool = True, *, portable_continuity: bool | None = None) -> list[str]:
     created: list[str] = []
 
@@ -202,18 +230,7 @@ def init_repo_scaffold(repo: Path, update_gitignore: bool = True, *, portable_co
         created.append(str(prefs_path))
     created.extend(path for path in ensure_repo_memory_sources(repo) if path not in created)
 
-    write_json(
-        repo / REPO_STATE_PATH,
-        {
-            "engine_id": "aictx",
-            "engine_name": "aictx",
-            "adapter_id": "generic",
-            "adapter_family": "multi_llm",
-            "provider_capabilities": ["chat_completion", "tool_use", "structured_output", "long_context"],
-            **compat_version_payload(),
-            "repo_root": str(repo),
-        },
-    )
+    write_repo_state(repo)
 
     for path in [
         strategy_dir / "strategies.jsonl",

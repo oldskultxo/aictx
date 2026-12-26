@@ -11,4 +11,7 @@ PROFILE_TOOLS = {"readonly": READONLY_TOOLS, "standard": STANDARD_TOOLS, "full":
 
 
 def allowed_tools(profile: str) -> set[str]:
-    return set(PROFILE_TOOLS.get(profile, FULL_TOOLS))
+    if profile == "core":
+        from .core import TOOLS
+        return set(TOOLS)
+    return set(PROFILE_TOOLS.get(profile, set()))

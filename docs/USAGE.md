@@ -13,6 +13,8 @@ Run `aictx init --workflow transfer` to install compact guidance. All transfer a
 |---|---|
 | `aictx transfer list [--offset N]` | List up to ten task IDs |
 | `aictx transfer start ID --goal TEXT` | Create a task, optionally with repeated `--depends-on ID` |
+| `aictx transfer resume --goal TEXT` | Find one matching unfinished task or return `continuity: false` |
+| `aictx transfer observe ID --file PATH` | Record an unreviewed edit for recovery. Refresh the revision before checkpointing |
 | `aictx transfer resume ID [--full]` | Inspect the current task and drift |
 | `aictx transfer checkpoint ID --revision N` | Update progress with `--status`, `--summary`, `--next-action`, `--decision`, `--failure` or repeated `--file` |
 | `aictx transfer check ID --revision N --label NAME -- COMMAND` | Capture a local process exit against scoped files |

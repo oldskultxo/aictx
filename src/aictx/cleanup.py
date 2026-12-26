@@ -31,6 +31,7 @@ REPO_HOOK_FILES = [
     Path('.claude/hooks/aictx_session_start.py'),
     Path('.claude/hooks/aictx_user_prompt_submit.py'),
     Path('.claude/hooks/aictx_pre_tool_use.py'),
+    Path('.claude/hooks/aictx_observe.py'),
     Path('.claude/hooks/aictx_refresh_memory_graph.sh'),
 ]
 REPO_OPTIONAL_FILES = [
@@ -190,7 +191,7 @@ def remove_claude_settings_aictx_entries(path: Path) -> bool:
                     filtered_commands.append(hook)
                     continue
                 command = str(hook.get('command') or '')
-                if 'aictx_session_start.py' in command or 'aictx_user_prompt_submit.py' in command or 'aictx_pre_tool_use.py' in command:
+                if 'aictx_session_start.py' in command or 'aictx_user_prompt_submit.py' in command or 'aictx_pre_tool_use.py' in command or 'aictx_observe.py' in command:
                     changed = True
                     removed_any = True
                     continue

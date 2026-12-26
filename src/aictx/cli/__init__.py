@@ -1257,7 +1257,7 @@ def cmd_install(args: argparse.Namespace) -> int:
             print("WARNING: updating global Codex files under ~/.codex because --install-codex-global was passed.")
         elif install_codex_global_option_present and codex_home_detected:
             print("Detected ~/.codex; updating global Codex files.")
-        native_runner_paths = install_codex_native_integration()
+        native_runner_paths = install_codex_native_integration(profile=mcp_profile if mcp_enabled else None)
 
     print("Created:")
     print(f"- {ENGINE_HOME}")
@@ -1314,7 +1314,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     selected_communication_mode = "disabled"
     portable_continuity = False
     mcp_enabled = not bool(getattr(args, "no_mcp", False))
-    mcp_profile = normalize_mcp_profile(str(getattr(args, "mcp_profile", DEFAULT_MCP_PROFILE) or DEFAULT_MCP_PROFILE))
+    mcp_profile = normalize_mcp_profile(getattr(args,"mcp_profile",None) or ("core" if transfer else "full"))
 
     manual = bool(getattr(args, "manual", False))
     if args.yes or not manual:
@@ -1349,11 +1349,18 @@ def cmd_init(args: argparse.Namespace) -> int:
 
     ensure_global_home()
     global_config = read_json(CONFIG_PATH, default_global_config())
-    created = init_repo_scaffold(repo, update_gitignore=update_gitignore, portable_continuity=portable_continuity)
-    persist_repo_communication_mode(repo, selected_communication_mode)
-    install_global_agent_runtime(write_json)
-    local_runtime_path = copy_local_agent_runtime(repo)
-    prepared = prepare_repo_runtime(repo)
+    if transfer and not portable_continuity and mcp_profile == "core":
+        from ..scaffold import init_transfer_scaffold
+        created = init_transfer_scaffold(repo, update_gitignore)
+        persist_repo_communication_mode(repo, selected_communication_mode)
+        prepared = []
+        local_runtime_path = None
+    else:
+        created = init_repo_scaffold(repo, update_gitignore=update_gitignore, portable_continuity=portable_continuity)
+        persist_repo_communication_mode(repo, selected_communication_mode)
+        install_global_agent_runtime(write_json)
+        local_runtime_path = copy_local_agent_runtime(repo)
+        prepared = prepare_repo_runtime(repo)
     runner_integrations = install_repo_runner_integrations(repo, transfer=transfer)
     mcp_repo_payload = install_repo_mcp_config(repo, profile=mcp_profile) if mcp_enabled else {"enabled": False, "profile": mcp_profile, "transport": "stdio", "changed": False, "files": [], "warnings": []}
     if not update_gitignore:
@@ -1376,14 +1383,15 @@ def cmd_init(args: argparse.Namespace) -> int:
         write_json(PROJECTS_REGISTRY_PATH, registry)
     workspace_root = resolve_workspace_root(repo, ws.roots)
     workspace_agents_path = None
-    if workspace_root and workspace_root.resolve() != repo:
+    if not transfer and workspace_root and workspace_root.resolve() != repo:
         workspace_agents_path = workspace_root / "AGENTS.md"
         upsert_marked_block(workspace_agents_path, render_workspace_agents_block())
     repomap_created, repomap_result = _init_repomap_from_global(repo, global_config)
     print("Created:")
     for item in created:
         print(f"- {item}")
-    print(f"- {local_runtime_path}")
+    if local_runtime_path:
+        print(f"- {local_runtime_path}")
     for item in prepared:
         if item not in created and item != str(local_runtime_path):
             print(f"- {item}")
@@ -1477,7 +1485,7 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("--yes", action="store_true", help="Accept defaults without prompting")
     install.add_argument("--manual", action="store_true", help="Use the full advanced interactive setup prompts")
     install.add_argument("--no-mcp", action="store_true", help="Do not prepare AICTX MCP support")
-    install.add_argument("--mcp-profile", choices=["readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile to prepare")
+    install.add_argument("--mcp-profile", choices=["core", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile to prepare")
     install.set_defaults(func=cmd_install)
 
     init = sub.add_parser("init", help="Initialize repo-local .aictx scaffold")
@@ -1490,13 +1498,13 @@ def build_parser() -> argparse.ArgumentParser:
     portable_group.add_argument("--no-portable-continuity", action="store_true", help="Keep all AICTX runtime artifacts local/ignored")
     init.add_argument("--no-register", action="store_true", help="Do not register repo in active workspace")
     init.add_argument("--no-mcp", action="store_true", help="Do not generate repo-local MCP config")
-    init.add_argument("--mcp-profile", choices=["readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="Repo-local MCP profile")
+    init.add_argument("--mcp-profile", choices=["core", "readonly", "standard", "full"], default=None, help="Repo-local MCP profile")
     init.add_argument("--workflow", choices=["classic", "transfer"], help="Choose managed instructions (fresh default: transfer)")
     init.set_defaults(func=cmd_init)
 
     mcp_server = sub.add_parser("mcp-server", help=argparse.SUPPRESS)
     mcp_server.add_argument("--repo", default=".", help="Repository root")
-    mcp_server.add_argument("--profile", choices=["readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
+    mcp_server.add_argument("--profile", choices=["core", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
     mcp_server.add_argument("--agent-id", default="", help=argparse.SUPPRESS)
     mcp_server.add_argument("--adapter-id", default="", help=argparse.SUPPRESS)
     mcp_server.set_defaults(func=cmd_mcp_server)
@@ -1509,7 +1517,7 @@ def build_parser() -> argparse.ArgumentParser:
     mcp_status_cmd.set_defaults(func=cmd_mcp_status)
     mcp_install_cmd = mcp_sub.add_parser("install", help="Install MCP config")
     mcp_install_cmd.add_argument("--repo", default=".", help="Repository root")
-    mcp_install_cmd.add_argument("--profile", choices=["readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
+    mcp_install_cmd.add_argument("--profile", choices=["core", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
     mcp_install_cmd.add_argument("--global", dest="global_install", action="store_true", help="Prepare AICTX global MCP runtime metadata")
     mcp_install_cmd.add_argument("--dry-run", action="store_true", help="Show planned MCP writes")
     mcp_install_cmd.add_argument("--json", action="store_true", help="Print structured install JSON")

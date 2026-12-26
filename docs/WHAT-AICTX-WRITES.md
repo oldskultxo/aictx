@@ -5,6 +5,8 @@ description: "Inspect the repo-local and optional portable files AICTX creates d
 
 # What AICTX writes
 
+Basic transfer init writes local state, preferences and portability settings, plus runner files outside `.aictx/`. Classic templates, strategy logs and metrics are omitted. Portable mode, advanced profiles and optional RepoMap may add files. Reinitialization preserves existing history.
+
 Transfers use `.aictx/transfers.sqlite3` and temporary SQLite sidecars. Even the first list can initialize the schema. Each task retains its current snapshot and up to 20 revisions. Keep these files private. Classic lifecycle artifacts are separate. [Task transfer guide](TRANSFERS.md)
 
 AICTX is local-first. Most runtime state lives in `.aictx/` inside the repository. Generated agent-instruction files live beside the tools that read them.

@@ -31,16 +31,16 @@ aictx transfer resume API-42
 aictx transfer start VAT-9 --goal "Add VAT to invoices" --agent-id codex
 ```
 
-The first command returns the parser checkpoint. The second creates an independent task. Run `aictx transfer list` to find known IDs. Use `aictx_transfer` over local MCP for the same workflow.
+The first command returns the parser checkpoint. The second creates an independent task. Run `aictx transfer list` to find known IDs. With a unique unfinished goal, `aictx transfer resume --goal "Handle empty input"` can look up the task. Ambiguity or stale context requires an explicit choice. The default [MCP profile](docs/MCP.md) exposes five tools for this workflow.
 
 ## What survives a switch
 
 - **Task state.** Stable IDs, goals, dependencies, latest author and 20 revisions per task. Conflicting writes fail instead of silently overwriting another agent.
 - **Evidence.** A reported success stays separate from a recorded process exit. The CLI `transfer check` wrapper saves a pending marker before execution.
-- **Drift.** A changed commit, branch, worktree path or scoped file suppresses stale guidance. Inspect the old snapshot on demand.
+- **Drift.** AICTX checks the worktree, branch, scoped files and discovered dependencies. Unrelated commits can leave a check valid. Inspect the old snapshot on demand.
 - **Context.** Normal reads return a compact JSON brief. There is no required startup banner or closing report in transfer mode.
 
-AICTX stores checkpoints locally under `.aictx/`. Agents must save progress. Work after the last checkpoint may be lost. There is no automatic cloud sync, model call, task scheduler or guarantee of lower cost. [Measure it](docs/BENCHMARKS.md) with your own tasks.
+AICTX stores checkpoints locally under `.aictx/`. Agents save progress explicitly. With `AICTX_TASK_ID` set, Claude Code hooks can flag interrupted edits for review. Work after the last checkpoint may be lost. There is no automatic cloud sync, model call, task scheduler or guarantee of lower cost. [Measure it](docs/BENCHMARKS.md) with your own tasks.
 
 ## Existing installations
 

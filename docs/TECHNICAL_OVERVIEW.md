@@ -7,7 +7,7 @@ description: "Technical overview of AICTX as a lightweight repo-local continuity
 
 ## Transfer architecture
 
-CLI and MCP call `aictx.transfer.perform`. A single SQLite transaction compares the expected revision, updates the current snapshot and retains a bounded history. Checks commit twice and never hold a database lock across the child process. The receiving agent gets a compact projection keyed by ID. The sections below cover the separate classic runtime. [Task transfer guide](TRANSFERS.md)
+CLI and MCP call `aictx.transfer.perform`. A single SQLite transaction compares the expected revision, updates the current snapshot and retains a bounded history. Checks commit twice and never hold a database lock across the child process. The receiving agent gets a compact projection keyed by ID. An exact goal lookup builds an SQLite index lazily. Older writers can insert tasks because a trigger queues new IDs for indexing. Ordinary reads rehash saved paths. Reads with process evidence rediscover dependencies. The sections below cover the separate classic runtime. [Task transfer guide](TRANSFERS.md)
 
 AICTX is a lightweight repo-local continuity runtime for coding agents.
 

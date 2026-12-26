@@ -8,8 +8,8 @@ from typing import Any
 from .. import state as state_module
 from ..state import read_json, write_json
 
-MCP_PROFILES = {"readonly", "standard", "full"}
-DEFAULT_MCP_PROFILE = "full"
+MCP_PROFILES = {"core", "readonly", "standard", "full"}
+DEFAULT_MCP_PROFILE = "core"
 MCP_SERVER_NAME = "aictx"
 MCP_MANAGED = "aictx-managed"
 MCP_MANAGED_BLOCK = "<AICTX>"

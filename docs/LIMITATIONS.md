@@ -7,7 +7,7 @@ description: "Understand what AICTX does and does not do: repo-local continuity 
 
 ## Transfer boundaries
 
-Each worktree has an independent SQLite store. A revision protects metadata from concurrent overwrites. It cannot lock project files. File invalidation covers declared paths only. A Git commit can demote a valid checkpoint. Agent claims, authors and check labels are self-reported. A pending check can survive interruption without a known outcome. The single active pointer described below applies to classic Work State. [Task transfer guide](TRANSFERS.md)
+Each worktree has an independent SQLite store. A revision protects metadata from concurrent overwrites. It cannot lock project files. Declared paths, common configuration and a bounded subset of local imports are covered. Dynamic loading, aliases, environment changes, new inputs outside the saved scope and changes reverted between observations may escape detection. A Git diff failure or incomplete discovery can demote a valid checkpoint. Agent claims, authors and check labels are self-reported. A pending check can survive interruption without a known outcome. The single active pointer described below applies to classic Work State. [Task transfer guide](TRANSFERS.md)
 
 AICTX makes coding-agent continuity visible and reusable, but it remains a cooperative runtime. This page is the trust boundary: what AICTX can record, what it cannot know, and where human review still matters.
 

@@ -15,7 +15,7 @@
         "--repo",
         ".",
         "--profile",
-        "full"
+        "core"
       ],
       "command": ".venv/bin/python",
       "cwd": ".",
