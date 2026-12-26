@@ -13,7 +13,7 @@ It is MCP-first when AICTX MCP tools are available and CLI-fallback otherwise.
 
 ## Usage
 
-Follow the managed workflow in AGENTS.md. For task transfers, call core MCP (`aictx_resume`, `aictx_checkpoint`, `aictx_finalize`, `aictx_recall`, `aictx_status`) or `aictx transfer resume ID` and checkpoint by revision. See [task transfers](https://aictx.org/TRANSFERS.html).
+Skip AICTX for self-contained tasks. Use `aictx decision show --file PATH` for a linked rule. For explicit task transfers, call core MCP (`aictx_resume`, `aictx_checkpoint`, `aictx_finalize`, `aictx_recall`, `aictx_status`) or `aictx transfer resume ID` and checkpoint by revision. See [task transfers](https://aictx.org/TRANSFERS.html).
 
 Classic agents should call these MCP tools when available:
 

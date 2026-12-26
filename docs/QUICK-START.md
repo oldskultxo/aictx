@@ -5,6 +5,10 @@ description: "Install, initialize, and inspect AICTX repo-local continuity for c
 
 # Quickstart
 
+## Choose the smallest workflow
+
+For a durable rule and its regression test, start with [decisions](DECISIONS.md). No init is required. Use the transfer workflow below only when another session needs context that the code cannot supply.
+
 ## Hand off a task in one checkout
 
 Install the development version with `python -m pip install .` from the source checkout. In the project where the agents will work, run the following.

@@ -1465,7 +1465,7 @@ def test_top_level_help_hides_advanced_commands(capsys):
     assert "resume" in output
     assert "finalize" in output
     assert "advanced" in output
-    assert "{install,init,transfer,resume,finalize,view,doctor,advanced,clean,uninstall}" in output
+    assert "{install,init,decision,transfer,resume,finalize,view,doctor,advanced,clean,uninstall}" in output
     for command in ["suggest", "reuse", "next", "task", "messages", "map", "report", "reflect", "internal", "mcp", "portability", "prepare", "guard", "steer"]:
         assert f"    {command}" not in output
 

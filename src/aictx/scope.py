@@ -13,7 +13,7 @@ MAX_DEPENDENCIES = 96
 MAX_SOURCE = 512_000
 JS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 IMPORT = re.compile(
-    r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"](\.[^'"]+)['"]"""
+    r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]((?:\.|@/)[^'"]+)['"]"""
 )
 CONFIGS = {
     ".py": (
@@ -56,7 +56,22 @@ def imports(path, digest):
     if path.suffix == ".py":
         names = []
         # Imports are statements. Skip expression subtrees, including literals.
-        pending = ast.parse(text).body
+        tree = ast.parse(text)
+        if "import_module" in text or "__import__" in text:
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call) or not node.args:
+                    continue
+                method = getattr(node.func, "id", None) or getattr(
+                    node.func, "attr", None
+                )
+                value = node.args[0]
+                if (
+                    method in {"import_module", "__import__"}
+                    and isinstance(value, ast.Constant)
+                    and isinstance(value.value, str)
+                ):
+                    names.append(value.value)
+        pending = list(tree.body)
         while pending:
             n = pending.pop()
             for field in ("body", "orelse", "finalbody", "handlers", "cases"):
@@ -75,9 +90,23 @@ def imports(path, digest):
     if path.suffix in JS:
         return tuple(IMPORT.findall(text))
     if path.suffix == ".rb":
-        return tuple(re.findall(r"""require_relative\s*[( ]*['"]([^'"]+)""", text))
+        return tuple(
+            ("./" if relative else "lib:") + module
+            for relative, module in re.findall(
+                r"""\brequire(_relative)?\s*[( ]*['"]([^'"]+)""", text
+            )
+        )
     if path.suffix == ".java":
-        return tuple(re.findall(r"(?m)^\s*import\s+(?:static\s+)?([\w.]+);", text))
+        names = []
+        for static, qualified in re.findall(
+            r"\bimport\s+(?:(static)\s+)?([\w.]+(?:\.\*)?)\s*;", text
+        ):
+            if static:
+                qualified = qualified.rpartition(".")[0]
+            names.append(qualified)
+        # A same-package type needs no import. Check only referenced sibling names.
+        names.extend("sibling:" + name for name in re.findall(r"\b[A-Z]\w*\b", text))
+        return tuple(names)
     return ()
 
 
@@ -104,8 +133,8 @@ def candidates(path, name):
                 yield os.path.join(base, "__init__.py")
             if parts:
                 yield base + ".py"
-    elif path.suffix in JS and name.startswith("."):
-        base = path.parent / name
+    elif path.suffix in JS and name.startswith((".", "@/")):
+        base = Path("src") / name[2:] if name.startswith("@/") else path.parent / name
         yield base
         for ext in JS:
             yield Path(str(base) + ext)
@@ -113,8 +142,11 @@ def candidates(path, name):
             if base.suffix in (".js", ".jsx"):
                 yield base.with_suffix(ext)
     elif path.suffix == ".rb":
-        yield path.parent / name
-        yield path.parent / (name + ".rb")
+        base = Path("lib") / name[4:] if name.startswith("lib:") else path.parent / name
+        yield base
+        yield Path(str(base) + ".rb")
+    elif path.suffix == ".java" and name.startswith("sibling:"):
+        yield path.parent / (name[8:] + ".java")
     elif path.suffix == ".java" and all(p.isidentifier() for p in name.split(".")):
         for root in [
             Path("."),
@@ -126,13 +158,15 @@ def candidates(path, name):
 
 
 def discover(repo, files, fingerprint, *, exhaustive):
-    pending = [(name, 0) for name in files]
+    from collections import deque
+
+    pending = deque((name, 0) for name in files)
     all_files = dict(files)
     records = indexed(repo)
     issues = set()
     seen = set()
     while pending:
-        name, depth = pending.pop()
+        name, depth = pending.popleft()
         if depth >= 2 and not exhaustive:
             continue
         path = Path(name)

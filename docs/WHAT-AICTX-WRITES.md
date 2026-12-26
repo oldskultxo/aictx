@@ -5,6 +5,8 @@ description: "Inspect the repo-local and optional portable files AICTX creates d
 
 # What AICTX writes
 
+`aictx decision add` writes one reviewable `.aictx-decisions/ID.json` outside private state. Commit it intentionally. Read-only decision commands require no initialization. [Details](DECISIONS.md)
+
 Basic transfer init writes local state, preferences and portability settings, plus runner files outside `.aictx/`. Classic templates, strategy logs and metrics are omitted. Portable mode, advanced profiles and optional RepoMap may add files. Reinitialization preserves existing history.
 
 Transfers use `.aictx/transfers.sqlite3` and temporary SQLite sidecars. Even the first list can initialize the schema. Each task retains its current snapshot and up to 20 revisions. Keep these files private. Classic lifecycle artifacts are separate. [Task transfer guide](TRANSFERS.md)

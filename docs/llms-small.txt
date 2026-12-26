@@ -1,5 +1,9 @@
 # AICTX
 
+Shared decisions (development checkout)
+- https://aictx.org/DECISIONS.html
+- Skip AICTX for self-contained work. Use aictx decision show --file PATH for linked rules. Only run checks with an explicitly chosen runner in a trusted project. No init is required.
+
 Task transfers (development checkout)
 - https://aictx.org/TRANSFERS.html
 - https://aictx.org/BENCHMARKS.html

@@ -1449,7 +1449,7 @@ def cmd_workspace_list(args: argparse.Namespace) -> int:
 def should_render_banner(argv: list[str], stdout_is_tty: bool) -> bool:
     if not stdout_is_tty:
         return False
-    if "--no-banner" in argv or "transfer" in argv[:2]:
+    if "--no-banner" in argv or "transfer" in argv[:2] or "decision" in argv[:2]:
         return False
     if "--banner" in argv:
         return True
@@ -1463,17 +1463,19 @@ def should_render_banner(argv: list[str], stdout_is_tty: bool) -> bool:
 def build_parser() -> argparse.ArgumentParser:
     parser = ProductArgumentParser(
         prog="aictx",
-        description="Install once. Init each repo. Advanced runtime commands stay available for agents without extra user setup.",
-        epilog="Quickstart:\n  aictx install\n  aictx init",
+        description="Link decisions to regression tests or hand work to another coding agent.",
+        epilog="Quickstart:\n  aictx decision --help   # no init required\n  aictx init              # optional agent integrations",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--banner", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("-v", "--version", action="version", version=f"aictx {__version__}")
-    sub = parser.add_subparsers(dest="command", required=True, metavar="{install,init,transfer,resume,finalize,view,doctor,advanced,clean,uninstall}")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="{install,init,decision,transfer,resume,finalize,view,doctor,advanced,clean,uninstall}")
 
     from ..transfer_cli import register
+    from ..decisions_cli import register as register_decisions
     register(sub)
+    register_decisions(sub)
 
     install = sub.add_parser("install", help="Install global engine home")
     install.add_argument("--workspace-root", help="Initial workspace root")

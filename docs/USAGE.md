@@ -5,6 +5,10 @@ description: "Public AICTX commands for setup, agent lifecycle, diagnostics, ins
 
 # Usage
 
+## Shared decisions
+
+Use `aictx decision add ID --why TEXT --file PATH --test PATH`, `decision show --file PATH` and `decision check --base REV` without init. See [running focused checks](DECISIONS.md).
+
 ## Task transfers
 
 Run `aictx init --workflow transfer` to install compact guidance. All transfer actions accept `--repo PATH` and print JSON. The CLI and MCP share one local store. Read the [complete protocol](TRANSFERS.md).
@@ -15,7 +19,7 @@ Run `aictx init --workflow transfer` to install compact guidance. All transfer a
 | `aictx transfer start ID --goal TEXT` | Create a task, optionally with repeated `--depends-on ID` |
 | `aictx transfer resume --goal TEXT` | Find one matching unfinished task or return `continuity: false` |
 | `aictx transfer observe ID --file PATH` | Record an unreviewed edit for recovery. Refresh the revision before checkpointing |
-| `aictx transfer resume ID [--full]` | Inspect the current task and drift |
+| `aictx transfer resume ID [--brief or --full]` | Inspect the current task and drift |
 | `aictx transfer checkpoint ID --revision N` | Update progress with `--status`, `--summary`, `--next-action`, `--decision`, `--failure` or repeated `--file` |
 | `aictx transfer check ID --revision N --label NAME -- COMMAND` | Capture a local process exit against scoped files |
 | `aictx transfer finish ID --revision N --status success\|failure --summary TEXT` | Record an outcome |

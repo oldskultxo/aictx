@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added portable decision records, Git-based regression selection, a caller-supplied test runner and file lookup through core recall.
+- Made transfer guidance opt-in per task, added brief reads and expanded local import coverage in Python, Java, JS/TS and Ruby.
+
 - Added task transfers across agents, per-task revisions, bounded history, Git and file drift checks, a CLI validation wrapper and a compatibility MCP tool.
 - Added the five-tool core profile, exact goal matching, selective Git invalidation and bounded local import discovery. Existing clients using classic MCP schemas should pin their profile.
 - Removed redundant instructions, prompt steering and classic scaffolding from basic transfer setup. Added pending edit recovery, integrity probes and paired benchmarks.

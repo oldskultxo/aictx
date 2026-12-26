@@ -18,6 +18,8 @@ Fresh transfer installs default to `core`. Connect the server to one trusted wor
 | `aictx_recall` | `{"task_id":"API-42","revision":1}` for history. Omit revision for full current data |
 | `aictx_finalize` | `{"task_id":"API-42","revision":2,"status":"success","summary":"Handled empty input"}` |
 
+For a read-only [shared decision](DECISIONS.md) lookup, call `aictx_recall` with `{"files":["billing/rates.py"]}` alone. This works without initialization and cannot run tests.
+
 Use the returned revision on each update. Supply `agent_id` for attribution. Only report success when justified. Core exposes no resources, prompts or command runner. Classic tools with overlapping names have different argument schemas. Refresh your client when changing profiles.
 
 For compatibility use `aictx_transfer` with `{"action":"resume","task_id":"API-42"}` on standard or full profiles. The tool returns JSON in one text item and uses the configured checkout. Mutations require the latest revision after start. CLI-only process execution keeps command launching out of MCP. The remaining resume/finalize tools serve classic sessions. [Task transfer guide](TRANSFERS.md)

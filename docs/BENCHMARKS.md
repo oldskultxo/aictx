@@ -5,6 +5,12 @@ description: "Reproduce CLI traffic measurements and compare matched agent runs.
 
 # Measuring task continuity
 
+## Decision checks
+
+Run `python benchmarks/decision_guard.py` from a checkout with pytest installed. The script archives HEAD and introduces a Java static import regression only in a temporary Git repository. The selector and a manual selection using a maintained Markdown note each found the same two failing checks as the full suite. Recorded times for the regression were 4.21 seconds (median of three selected runs), 4.10 seconds (median of three manual runs) and 29.81 seconds (one full run). This measures earlier feedback through test selection. Keep full CI. See `benchmarks/results/decision-guard/` for the data, comparison assumptions and scope probes.
+
+## Transfer protocol
+
 Run `python benchmarks/continuity.py` from a checkout. It creates temporary repositories and homes, simulates a failed parser task, resumes it, then requests unrelated billing work. It checks recovery and isolation in both directions using Claude and Codex labels. It reports CLI stdout bytes, wall time including startup and managed AGENTS.md size. A failed invariant produces a nonzero exit.
 
 This is a deterministic protocol exercise with variable timing and output sizes. Classic emits a broader contract. Transfer selects the task explicitly. The switch is a new task in transfer mode and a relevance query in classic mode. The script makes no model calls. Neither CLI bytes nor characters divided by four measure a provider's bill.

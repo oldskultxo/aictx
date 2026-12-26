@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from .transfer import FIELDS, observe, perform, run_check
+from .transfer import FIELDS, compact, observe, perform, run_check
 
 
 class TransferActionParser(argparse.ArgumentParser):
@@ -45,7 +45,9 @@ def register(sub):
         if name == "resume":
             p.add_argument("task_id", nargs="?", default="")
             p.add_argument("--goal", default="")
-            p.add_argument("--full", action="store_true")
+            view = p.add_mutually_exclusive_group()
+            view.add_argument("--full", action="store_true")
+            view.add_argument("--brief", action="store_true")
             continue
         p.add_argument("task_id")
         if name == "history":
@@ -80,6 +82,7 @@ def register(sub):
 def dispatch(args):
     opts = vars(args).copy()
     repo = Path(opts.pop("repo")).resolve()
+    short = opts.pop("brief", False)
     for k in ("func", "banner", "no_banner", "command"):
         opts.pop(k, None)
     try:
@@ -91,6 +94,8 @@ def dispatch(args):
             )
         else:
             data = perform(repo, **opts)
+            if short:
+                data = compact(data)
         print(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
         return data.get("exit_code", 0)
     except (ValueError, OSError, sqlite3.Error) as exc:

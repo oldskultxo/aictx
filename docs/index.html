@@ -683,13 +683,12 @@
       <section class="hero">
         <div>
           <div class="eyebrow">Repo-local execution state for coding agents</div>
-          <h1>Switch agents. Keep the task.</h1>
+          <h1>Keep the reason behind the code.</h1>
           <p class="lead">
-            Pass one task ID from Claude Code to Codex or Copilot in the same checkout.
-            Inspect what changed, who reported a failure and which checks still apply.
+            Link a decision to the test that protects it. Find affected checks from a Git diff or hand unfinished work to another coding agent.
           </p>
           <div class="hero-actions">
-            <a class="button primary" href="/TRANSFERS.html">Try a handoff</a>
+            <a class="button primary" href="/DECISIONS.html">Protect a decision</a>
             <a class="button" href="/USER_MANUAL.html">Open user manual</a>
             <a class="button" href="https://github.com/oldskultxo/aictx">View on GitHub</a>
           </div>
@@ -698,12 +697,12 @@
         <div>
           <img class="visual-image" src="/images/aictx-stop-onboarding-rookies.png" alt="AICTX stops onboarding coding agents like rookies every session">
           <div class="card" style="margin-top: 1rem;">
-            <span class="pill">start → checkpoint → resume</span>
+            <span class="pill">decision → change → check</span>
             <pre><code># From the development checkout
 python -m pip install .
-# In the target project
-aictx init --workflow transfer
-aictx transfer list</code></pre>
+# In this checkout
+aictx decision show --file src/aictx/scope.py
+aictx decision check --all</code></pre>
           </div>
         </div>
       </section>

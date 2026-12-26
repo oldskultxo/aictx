@@ -6,11 +6,23 @@
 [![Python](https://img.shields.io/pypi/pyversions/aictx.svg)](https://pypi.org/project/aictx/)
 [![Website](https://img.shields.io/badge/website-aictx.org-94b41e)](https://aictx.org)
 
-**Switch coding agents without losing your place.**
+**Keep the reason for a code change next to the test that protects it.**
 
-A parser fix is blocked. A different agent starts working on billing. Which task should it inherit? AICTX lets the agent select an explicit task ID and inspect what still applies in the current checkout.
+When an agent touches the refund calculation, which decision matters and which test should run? AICTX links a short rationale to source and test paths. Git carries that mapping across clones. Your CI runner can act on it without a model call.
 
-[Quickstart](docs/QUICK-START.md) · [Transfer protocol](docs/TRANSFERS.md) · [Evidence and benchmarks](docs/BENCHMARKS.md) · [Compatibility](docs/UPGRADE.md)
+[Decision guide](docs/DECISIONS.md) · [Task transfers](docs/TRANSFERS.md) · [Measurements](docs/BENCHMARKS.md) · [Compatibility](docs/UPGRADE.md)
+
+## Try a decision
+
+From this development checkout, install the package in a Python 3.11+ environment with pytest. This repository includes a real decision about stale validation. No `init` is needed.
+
+```bash
+python -m pip install .
+aictx decision show --file src/aictx/scope.py
+aictx decision check --all --run python -m pytest -q
+```
+
+In your own repository, use `decision add` to link an existing test to a decision. Commit the small JSON file in `.aictx-decisions/`. Run `aictx decision check --base REV` to inspect affected decisions, or append `--run python -m pytest -q` for focused feedback. Keep the full suite in CI. For a self-contained request you can skip AICTX entirely.
 
 ## Try a transfer
 
@@ -42,7 +54,7 @@ The first command returns the parser checkpoint. The second creates an independe
 
 AICTX stores checkpoints locally under `.aictx/`. Agents save progress explicitly. With `AICTX_TASK_ID` set, Claude Code hooks can flag interrupted edits for review. Work after the last checkpoint may be lost. There is no automatic cloud sync, model call, task scheduler or guarantee of lower cost. [Measure it](docs/BENCHMARKS.md) with your own tasks.
 
-## What changed in the benchmark?
+## Earlier transfer benchmark
 
 Across 40 scripted runs per build, both versions recovered the parser failure and kept its path out of the billing task. The difference showed up when the repository changed. AICTX now withdrew a passing result after an imported file changed and kept it after a documentation-only commit. The [full results](benchmarks/results/core/README.md) include slower MCP writes, timing distributions and reproduction steps.
 

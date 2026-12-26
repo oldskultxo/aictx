@@ -595,7 +595,7 @@ import subprocess
 task = os.environ.get("AICTX_TASK_ID", "")
 if task:
     try:
-        result = subprocess.run(["aictx", "transfer", "resume", task],
+        result = subprocess.run(["aictx", "transfer", "resume", task, "--brief"],
                                 cwd=os.environ.get("CLAUDE_PROJECT_DIR"), timeout=8,
                                 text=True, capture_output=True)
         if result.returncode == 0:

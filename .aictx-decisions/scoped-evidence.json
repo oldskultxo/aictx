@@ -1,0 +1,11 @@
+{
+  "why": "Retire a zero exit when a local import changes, even when the caller supplied only the entry file.",
+  "files": [
+    "src/aictx/scope.py",
+    "src/aictx/transfer.py"
+  ],
+  "tests": [
+    "tests/test_core.py",
+    "tests/test_decision_guard.py"
+  ]
+}
