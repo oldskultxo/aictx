@@ -1,5 +1,6 @@
 """Small JSON interface shared with agent integrations."""
 
+import argparse
 import json
 import sqlite3
 import sys
@@ -8,9 +9,23 @@ from pathlib import Path
 from .transfer import FIELDS, perform, run_check
 
 
+class TransferActionParser(argparse.ArgumentParser):
+    def parse_known_args(self, args=None, namespace=None):
+        # Python 3.11 can consume a trailing nargs="*" before the options
+        # following the task ID. Keep the child argv entirely out of argparse.
+        if self.get_default("argv") == () and args is not None and "--" in args:
+            boundary = args.index("--")
+            parsed, extras = super().parse_known_args(args[:boundary], namespace)
+            parsed.argv = args[boundary + 1 :]
+            return parsed, extras
+        return super().parse_known_args(args, namespace)
+
+
 def register(sub):
     root = sub.add_parser("transfer", help="Hand off one task across agents")
-    actions = root.add_subparsers(dest="action", required=True)
+    actions = root.add_subparsers(
+        dest="action", required=True, parser_class=TransferActionParser
+    )
     for name in ("list", "start", "resume", "history", "checkpoint", "check", "finish"):
         p = actions.add_parser(name)
         p.set_defaults(func=dispatch)
@@ -33,7 +48,8 @@ def register(sub):
             p.add_argument("--revision", type=int, required=True)
         if name == "check":
             p.add_argument("--label", required=True)
-            p.add_argument("argv", nargs="*")
+            p.set_defaults(argv=())
+            p.epilog = "Append -- COMMAND [ARG ...] to run the check."
             continue
         p.add_argument("--file", dest="files", action="append")
         if name == "finish":

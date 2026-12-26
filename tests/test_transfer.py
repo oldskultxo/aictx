@@ -321,3 +321,16 @@ def test_revision_history_and_authorship(repo):
     assert len(perform(repo, "history", task_id="parse")["revisions"]) == 20
     with pytest.raises(ValueError):
         perform(repo, "history", task_id="parse", revision=1)
+
+
+def test_check_preserves_child_arguments_and_requires_separator():
+    from aictx.cli import build_parser
+
+    parser = build_parser()
+    args = ["transfer", "check", "parse", "--revision", "1", "--label", "syntax"]
+    child = ["python", "-c", "print('a b')", "--", "--repo", "other"]
+    parsed = parser.parse_args([*args, "--", *child])
+    assert parsed.argv == child
+    assert parsed.repo == "."
+    with pytest.raises(SystemExit):
+        parser.parse_args([*args, *child])
