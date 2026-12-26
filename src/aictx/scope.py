@@ -55,7 +55,14 @@ def imports(path, digest):
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".py":
         names = []
-        for n in ast.walk(ast.parse(text)):
+        # Imports are statements. Skip expression subtrees, including literals.
+        pending = ast.parse(text).body
+        while pending:
+            n = pending.pop()
+            for field in ("body", "orelse", "finalbody", "handlers", "cases"):
+                children = getattr(n, field, None)
+                if children:
+                    pending.extend(children)
             if isinstance(n, ast.Import):
                 names.extend(a.name for a in n.names)
             elif isinstance(n, ast.ImportFrom):
@@ -89,10 +96,14 @@ def candidates(path, name):
             else [Path("."), Path("src"), path.parent]
         )
         for root in roots:
-            for i in range(len(parts) + 1):
-                yield root.joinpath(*parts[:i]) / "__init__.py"
+            # Keep speculative paths as strings until a real local file exists.
+            base = os.fspath(root)
+            yield os.path.join(base, "__init__.py")
+            for part in parts:
+                base = os.path.join(base, part)
+                yield os.path.join(base, "__init__.py")
             if parts:
-                yield root.joinpath(*parts).with_suffix(".py")
+                yield base + ".py"
     elif path.suffix in JS and name.startswith("."):
         base = path.parent / name
         yield base
@@ -154,22 +165,22 @@ def discover(repo, files, fingerprint, *, exhaustive):
         if len(modules) > 384:
             issues.add("import_limit")
         for candidate in paths:
-            if candidate in seen:
+            key = os.path.normpath(candidate)
+            if key in seen:
                 continue
-            seen.add(candidate)
+            seen.add(key)
             if len(seen) > 5000:
                 return all_files, sorted(issues | {"candidate_limit"})
             try:
-                rel = Path(os.path.normpath(candidate))
-                if (
-                    rel.is_absolute()
-                    or ".." in rel.parts
-                    or not rel.parts
-                    or rel.parts[0] in {".git", ".aictx"}
-                ):
+                if os.path.isabs(key) or key.split(os.sep, 1)[0] in {
+                    "..",
+                    ".",
+                    ".git",
+                    ".aictx",
+                }:
                     continue
-                key = rel.as_posix()
-                if key in all_files or not (repo / rel).is_file():
+                key = key.replace(os.sep, "/")
+                if key in all_files or not os.path.isfile(os.path.join(repo, key)):
                     continue
                 if len(all_files) - len(files) >= MAX_DEPENDENCIES:
                     return all_files, sorted(issues | {"dependency_limit"})

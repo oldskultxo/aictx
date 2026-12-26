@@ -247,3 +247,30 @@ def test_transfer_relative_artifact_guard(repo):
         capture_output=True,
     )
     assert res.returncode == 2
+
+
+def test_nested_python_imports(repo):
+    (repo / "a.py").write_text("""def f(x):
+    try:
+        match x:
+            case 1:
+                import first
+    except Exception:
+        import second
+    else:
+        import third
+    finally:
+        import fourth
+""")
+    paths = {name + ".py" for name in ("first", "second", "third", "fourth")}
+    for path in paths:
+        (repo / path).touch()
+    perform(repo, "start", task_id="a", goal="fix", files=["a.py"])
+    assert (
+        set(
+            perform(repo, "resume", task_id="a", full=True)["checkpoint"]["snapshot"][
+                "dependencies"
+            ]
+        )
+        == paths
+    )
