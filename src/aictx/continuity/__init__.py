@@ -3365,6 +3365,7 @@ def _compact_brief_resume_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "schema_version": str(payload.get("schema_version") or "1.0"),
         "generated_at": str(payload.get("generated_at") or ""),
         "mode": "brief",
+        "failures": _clean_string_list(handoff.get("failures"), limit=2),
         "repo": str(payload.get("repo") or ""),
         "request": str(payload.get("request") or ""),
         "active_task": payload.get("active_task") if isinstance(payload.get("active_task"), dict) else {},

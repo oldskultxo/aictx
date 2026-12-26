@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from .transfer import FIELDS, perform, run_check
+from .transfer import FIELDS, observe, perform, run_check
 
 
 class TransferActionParser(argparse.ArgumentParser):
@@ -26,21 +26,35 @@ def register(sub):
     actions = root.add_subparsers(
         dest="action", required=True, parser_class=TransferActionParser
     )
-    for name in ("list", "start", "resume", "history", "checkpoint", "check", "finish"):
+    for name in (
+        "list",
+        "start",
+        "resume",
+        "history",
+        "checkpoint",
+        "observe",
+        "check",
+        "finish",
+    ):
         p = actions.add_parser(name)
         p.set_defaults(func=dispatch)
         p.add_argument("--repo", default=".")
         if name == "list":
             p.add_argument("--offset", type=int, default=0)
             continue
+        if name == "resume":
+            p.add_argument("task_id", nargs="?", default="")
+            p.add_argument("--goal", default="")
+            p.add_argument("--full", action="store_true")
+            continue
         p.add_argument("task_id")
         if name == "history":
             p.add_argument("--revision", type=int)
             continue
-        if name == "resume":
-            p.add_argument("--full", action="store_true")
-            continue
         p.add_argument("--agent-id", default="unknown")
+        if name == "observe":
+            p.add_argument("--file", required=True)
+            continue
         if name == "start":
             p.add_argument("--goal", required=True)
             p.add_argument("--depends-on", action="append")
@@ -69,7 +83,9 @@ def dispatch(args):
     for k in ("func", "banner", "no_banner", "command"):
         opts.pop(k, None)
     try:
-        if args.action == "check":
+        if args.action == "observe":
+            data = observe(repo, args.task_id, args.file, args.agent_id)
+        elif args.action == "check":
             data = run_check(
                 repo, args.task_id, args.revision, args.agent_id, args.label, args.argv
             )

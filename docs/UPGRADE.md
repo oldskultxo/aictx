@@ -7,6 +7,8 @@ description: "Upgrade the official Python `aictx` package and refresh repo-local
 
 ## Development branch
 
+**MCP compatibility.** The default server now speaks `core`. Its `aictx_resume` and `aictx_finalize` take transfer arguments. Pin `--profile full` for existing classic clients or choose `--mcp-profile full` during setup. Restart the client and refresh its tool list. New clients should use the [core schemas](MCP.md). Prior snapshots without dependency metadata require review and a new checkpoint before verification. Back up the private SQLite store with writers stopped before downgrading.
+
 Before switching, finish outstanding classic sessions. Install from source with `python -m pip install .` and refresh any global guidance with `aictx install`. Run `aictx init --workflow transfer` in each worktree. Check `aictx transfer list`. The transfer store starts empty. Bring over important decisions manually. Revert the guidance with `aictx init --workflow classic`. Both stores remain intact. Fresh repositories use transfer instructions by default. Review generated files before committing. [Task transfer guide](TRANSFERS.md)
 
 ## Current line: 7.0.x
@@ -222,7 +224,7 @@ aictx view --repo .
 
 Added:
 - Local AICTX MCP server exposing repo-local continuity as tools, resources, and prompts.
-- MCP profiles for `readonly`, `standard`, and `full` usage.
+- MCP profiles for `core`, `readonly`, `standard`, and `full` usage.
 - Default MCP preparation during `aictx install` and repo-local MCP configuration during `aictx init`.
 - Safe cleanup/uninstall support for AICTX-managed MCP configuration.
 - Claude Code and Codex packaged integration artifacts for AICTX.

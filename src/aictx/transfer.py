@@ -53,6 +53,43 @@ def database(repo):
         yield db
 
 
+def normalized_goal(goal):
+    return " ".join(goal.casefold().split())
+
+
+def matching_tasks(db, query):
+    """Build a derived index lazily. IDs and goals are immutable across revisions.
+    A trigger leaves new IDs discoverable even when an older client creates them.
+    """
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='goals'"
+    ).fetchone():
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS goals(id TEXT PRIMARY KEY, goal TEXT)")
+        db.execute("CREATE INDEX IF NOT EXISTS by_goal ON goals(goal)")
+        db.execute(
+            "CREATE TRIGGER IF NOT EXISTS new_goal AFTER INSERT ON transfers BEGIN INSERT OR REPLACE INTO goals(id) VALUES(NEW.id); END"
+        )
+        db.execute("INSERT OR IGNORE INTO goals(id) SELECT id FROM transfers")
+    pending = db.execute(
+        "SELECT id,data FROM goals JOIN transfers USING(id) WHERE goal IS NULL"
+    ).fetchall()
+    if pending:
+        db.executemany(
+            "UPDATE goals SET goal=? WHERE id=?",
+            ((normalized_goal(json.loads(data)["goal"]), key) for key, data in pending),
+        )
+    # A concurrent start between the two SELECTs may still have a NULL key.
+    rows = db.execute(
+        "SELECT data FROM goals JOIN transfers USING(id) WHERE goal=? OR goal IS NULL",
+        (query,),
+    )
+    for (record,) in rows:
+        task = json.loads(record)
+        if normalized_goal(task["goal"]) == query:
+            yield task
+
+
 def git(repo, *args):
     try:
         p = subprocess.run(
@@ -91,13 +128,82 @@ def fingerprint(repo, name):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def snapshot(repo, paths):
+def snapshot(repo, paths, *, exhaustive=False, recorded=None):
+    files = {p: fingerprint(repo, p) for p in paths}
+    if recorded is not None:
+        scope = {p: fingerprint(repo, p) for p in recorded.get("dependencies", {})}
+        gaps = list(recorded.get("gaps", []))
+    elif files:
+        from .scope import discover
+
+        scope, gaps = discover(repo, files, fingerprint, exhaustive=exhaustive)
+    else:
+        scope, gaps = {}, []
+    # One Git process, including for unborn branches. Never stage or refresh the index.
+    status = git(
+        repo,
+        "status",
+        "--porcelain=v2",
+        "--branch",
+        "--no-ahead-behind",
+        "--untracked-files=no",
+        "--",
+        *(list(files) or [".aictx/state.json"]),
+    )
+    headers = {}
+    dirty = []
+    for line in (status or "").splitlines():
+        if line.startswith("# branch."):
+            key, _, value = line[9:].partition(" ")
+            headers[key] = value
+        elif line:
+            dirty.append(line)
+    if status is None and (repo / ".git").exists():
+        gaps.append("git_unavailable")
     return {
-        "branch": git(repo, "symbolic-ref", "--short", "-q", "HEAD"),
-        "head": git(repo, "rev-parse", "--verify", "HEAD"),
+        "branch": headers.get("head"),
+        "head": headers.get("oid"),
         "worktree": str(repo),
-        "files": {p: fingerprint(repo, p) for p in paths},
+        "files": files,
+        "dependencies": {k: v for k, v in scope.items() if k not in files},
+        "gaps": gaps,
+        "dirty": dirty[:4],
     }
+
+
+def compare(repo, previous, current):
+    old = {**previous.get("dependencies", {}), **previous["files"]}
+    new = {**current["dependencies"], **current["files"]}
+    changed = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
+    drift = [k for k in ("worktree", "branch") if previous[k] != current[k]]
+    if "dependencies" not in previous:
+        drift.append("upgrade_scope")
+    if previous["files"].keys() != current["files"].keys():
+        drift.append("scope")
+    if previous["head"] != current["head"]:
+        heads = (previous["head"], current["head"])
+        if all(re.fullmatch(r"[a-f0-9]{40,64}", h or "") for h in heads) and new:
+            diff = git(
+                repo,
+                "diff",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--name-only",
+                *heads,
+                "--",
+                *sorted(new),
+            )
+            if diff != "":
+                drift.append("head")
+        else:
+            drift.append("head")
+    if current["gaps"] or previous.get("gaps"):
+        drift.append("incomplete_scope")
+    return changed, drift
+
+
+def invalid(repo, previous, current):
+    return any(compare(repo, previous, current))
 
 
 def load(db, key):
@@ -139,33 +245,33 @@ def save(db, task, agent):
 
 def brief(repo, task, full=False):
     previous = task["snapshot"]
-    current = snapshot(repo, previous["files"])
-    changed = [
-        p for p, digest in current["files"].items() if previous["files"][p] != digest
-    ]
-    drift = [k for k in ("worktree", "branch", "head") if previous[k] != current[k]]
+    # A recorded pass warrants rediscovery, including newly created imports.
+    checked = bool(task.get("check"))
+    current = (
+        snapshot(repo, previous["files"], exhaustive=True)
+        if checked
+        else snapshot(repo, previous["files"], recorded=previous)
+    )
+    changed, drift = compare(repo, previous, current)
     result = {
         k: task[k]
         for k in ("id", "revision", "status", "goal", "agent", "updated", "depends_on")
     }
     result["schema"] = "transfer/1"
     result["observed"] = {"branch": current["branch"], "head": current["head"]}
-    # A Git change is a discovery hint, never evidence of task ownership.
-    dirty = (
-        git(
-            repo,
-            "status",
-            "--porcelain=v1",
-            "--untracked-files=no",
-            "--",
-            *current["files"],
-        )
-        if current["files"]
-        else None
-    )
-    if dirty:
-        result["observed"]["tracked_changes"] = dirty.splitlines()[:4]
+    if current["dirty"]:
+        result["observed"]["tracked_changes"] = current["dirty"]
+    if current["gaps"]:
+        result["observed"]["scope_gaps"] = current["gaps"]
+    if task.get("recovery"):
+        drift.append("unreviewed_edits")
     if changed or drift:
+        if (
+            not changed
+            and drift == ["incomplete_scope"]
+            and task["reported"].get("failure")
+        ):
+            result["reported"] = {"failure": task["reported"]["failure"]}
         result["inferred"] = {
             "review_required": drift,
             "changed_files": changed,
@@ -176,11 +282,27 @@ def brief(repo, task, full=False):
         if task["sources"]:
             result["sources"] = task["sources"]
         result["files"] = list(current["files"])
+
         if task.get("check"):
             check = task["check"]
             result["observed"]["check"] = check
             if check["exit_code"] == 0 and check["stable"]:
                 result["verified"] = {"process_exited_zero": check["label"]}
+    if task.get("recovery"):
+        pending = task["recovery"]
+        result["recovery"] = {
+            "edited": list(pending["edits"])[:4],
+            "review_required": True,
+        }
+        if pending.get("pending_check"):
+            result["recovery"]["pending_check"] = pending["pending_check"]
+        if pending.get("truncated") or len(pending["edits"]) > 4:
+            result["recovery"]["more"] = True
+    if task.get("check", {}).get("exit_code", 0) is None:
+        result["recovery"] = {
+            "pending_check": task["check"]["label"],
+            "action": "Inspect side effects before retrying",
+        }
     if full:
         result["checkpoint"] = task
     if not full:
@@ -233,6 +355,29 @@ def perform(
                     for t in (json.loads(row[0]) for row in rows)
                 ]
             }
+        if action == "resume" and goal and task_id:
+            raise ValueError("Provide either an ID or a goal")
+        if action == "resume" and not task_id:
+            query = normalized_goal(clean(goal, 240, True))
+            matches = []
+            for candidate in matching_tasks(db, query):
+                if candidate["status"] == "success" or candidate["snapshot"][
+                    "worktree"
+                ] != str(repo):
+                    continue
+                matches.append(candidate)
+                if len(matches) == 2:
+                    return {"continuity": False, "reason": "ambiguous"}
+            if not matches:
+                return {"continuity": False}
+            result = brief(repo, matches[0], full)
+            if "inferred" in result:
+                return {
+                    "continuity": False,
+                    "reason": "review_required",
+                    "id": result["id"],
+                }
+            return result
         key = identifier(task_id)
         if action == "history":
             rows = db.execute(
@@ -260,10 +405,12 @@ def perform(
                 raise ValueError("Expected up to ten dependencies")
             for dep in depends_on or []:
                 load(db, identifier(dep))
+            if status and status not in {"active", "blocked", "paused"}:
+                raise ValueError("Invalid initial status")
             task = {
                 "id": key,
                 "revision": 0,
-                "status": "active",
+                "status": status or "active",
                 "goal": clean(goal, 240, True),
                 "reported": {},
                 "depends_on": depends_on or [],
@@ -282,6 +429,22 @@ def perform(
             elif status and status not in {"active", "blocked", "paused"}:
                 raise ValueError("Invalid checkpoint status")
             task["status"] = status or "active"
+            if task.get("check", {}).get("exit_code", 0) is None:
+                if files is None:
+                    raise ValueError(
+                        "Inspect pending check and explicitly supply files"
+                    )
+                task.pop("check")
+            if task.pop("recovery", None):
+                if files is None:
+                    raise ValueError(
+                        "Review observed edits and explicitly supply files"
+                    )
+                task["reported"] = {}
+            if task["status"] == "success":
+                for field in ("failure", "next_action"):
+                    task["reported"].pop(field, None)
+
         for k, value in fields.items():
             if k not in FIELDS:
                 raise ValueError(f"Unknown field: {k}")
@@ -295,8 +458,8 @@ def perform(
             or any(not isinstance(p, str) or not p or len(p) > 240 for p in files)
         ):
             raise ValueError("Expected up to 16 paths of at most 240 characters")
-        snap = snapshot(repo, files)
-        if task.get("snapshot") != snap:
+        snap = snapshot(repo, files, exhaustive=bool(task.get("check")))
+        if "snapshot" not in task or invalid(repo, task["snapshot"], snap):
             # Never reattach old claims or a check to a different source tree.
             task.pop("check", None)
             task["reported"] = {
@@ -326,9 +489,18 @@ def run_check(repo, task_id, revision, agent, label, command):
     with database(repo) as db:
         task = load(db, key)
         require_revision(task, revision)
-        before = snapshot(repo, task["snapshot"]["files"])
-        if before != task["snapshot"] or not before["files"]:
+        prior = task["snapshot"]
+        reviewed = snapshot(repo, prior["files"], recorded=prior)
+        before = snapshot(repo, prior["files"], exhaustive=True)
+        if (
+            task.get("check", {}).get("exit_code", 0) is None
+            or invalid(repo, prior, reviewed)
+            or not before["files"]
+            or before["gaps"]
+            or task.get("recovery")
+        ):
             raise ValueError("Checkpoint current files before checking")
+        task["snapshot"] = before
         task["check"] = {
             "label": label,
             "exit_code": None,
@@ -342,8 +514,41 @@ def run_check(repo, task_id, revision, agent, label, command):
     with database(repo) as db:
         task["check"]["exit_code"] = code
         task["check"]["ended"] = datetime.now(UTC).isoformat(timespec="seconds")
-        current = before == snapshot(repo, before["files"])
+        current = not invalid(
+            repo, before, snapshot(repo, before["files"], exhaustive=True)
+        )
         task["check"]["stable"] = current
         receipt = save(db, task, agent)
         receipt.update(exit_code=code, current=current)
         return receipt
+
+
+def observe(repo, task_id, name, agent_id="hook"):
+    """Save an edit marker without accepting a new snapshot or carrying a pass forward."""
+    repo = repo.resolve()
+    key = identifier(task_id)
+    if not name or len(name) > 240:
+        raise ValueError("Expected a relative file path")
+    digest = fingerprint(repo, name)
+    with database(repo) as db:
+        db.execute("BEGIN IMMEDIATE")
+        task = load(db, key)
+        if task["status"] not in {"active", "paused", "blocked"}:
+            raise ValueError("No open task")
+        previous = task["snapshot"]
+        if (
+            previous["worktree"] != str(repo)
+            or previous["branch"] != snapshot(repo, [])["branch"]
+        ):
+            raise ValueError("Different worktree or branch")
+        changes = task.setdefault("recovery", {}).setdefault("edits", {})
+        if changes.get(name) == digest:
+            return {"id": key, "revision": task["revision"], "unchanged": True}
+        if len(changes) >= 16 and name not in changes:
+            task["recovery"]["truncated"] = True
+        else:
+            changes[name] = digest
+        if task.get("check", {}).get("exit_code", 0) is None:
+            task["recovery"]["pending_check"] = task["check"]["label"]
+        task.pop("check", None)
+        return save(db, task, agent_id)

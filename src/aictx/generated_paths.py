@@ -20,7 +20,7 @@ EDITABLE_GENERATED_PREFIXES = [
 
 
 def is_generated_runtime_path(relative_path: str) -> bool:
-    normalized = Path(str(relative_path or "").replace("\\", "/")).as_posix().lstrip("./")
+    normalized = Path(str(relative_path or "").replace("\\", "/")).as_posix()
     if not normalized:
         return False
     if any(normalized == prefix.rstrip("/") or normalized.startswith(prefix) for prefix in EDITABLE_GENERATED_PREFIXES):

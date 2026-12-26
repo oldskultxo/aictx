@@ -1058,7 +1058,7 @@ def test_cmd_init_prepares_repo_runtime_state(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(cli, "copy_local_agent_runtime", lambda repo_path: repo_path / ".aictx" / "agent_runtime.md")
     monkeypatch.setattr(cli, "load_active_workspace", lambda: Workspace("default", [], []))
 
-    args = argparse.Namespace(repo=str(repo), no_gitignore=False, no_register=True, yes=True)
+    args = argparse.Namespace(workflow="classic", repo=str(repo), no_gitignore=False, no_register=True, yes=True)
     assert cli.cmd_init(args) == 0
 
     state = read_json(repo / ".aictx" / "state.json", {})
@@ -1440,7 +1440,7 @@ def test_install_and_init_copy_match_product_story(tmp_path: Path, monkeypatch, 
     monkeypatch.setattr(cli, "ensure_global_home", lambda: None)
     monkeypatch.setattr(cli, "install_global_agent_runtime", lambda _write_json: [])
     monkeypatch.setattr(cli, "install_global_adapters", lambda: [])
-    monkeypatch.setattr(cli, "install_codex_native_integration", lambda: [])
+    monkeypatch.setattr(cli, "install_codex_native_integration", lambda **kwargs: [])
     monkeypatch.setattr(cli, "write_json", lambda *args, **kwargs: None)
     monkeypatch.setattr(cli, "read_json", fake_read_json)
     monkeypatch.setattr(cli, "workspace_path", lambda wid: tmp_path / f"{wid}.json")
@@ -1959,9 +1959,8 @@ def test_install_codex_native_integration_writes_home_override(tmp_path: Path, m
     assert (tmp_path / ".codex" / "AGENTS.override.md") in created
     assert (tmp_path / ".codex" / "config.toml") in created
     instructions = (tmp_path / ".codex" / "AICTX_Codex.md").read_text(encoding="utf-8")
-    assert "Use AICTX in every Codex session" in instructions
-    assert 'aictx resume --repo . --task "<task goal>"' in instructions
-    assert 'aictx resume --repo . --task "<task goal>" --json' in instructions
+    assert "repository's managed AICTX workflow" in instructions
+    assert len(instructions) < 200
     text = (tmp_path / ".codex" / "AGENTS.override.md").read_text(encoding="utf-8")
     assert "AICTX Codex integration" in text
     config = (tmp_path / ".codex" / "config.toml").read_text(encoding="utf-8")
@@ -1971,7 +1970,7 @@ def test_install_codex_native_integration_writes_home_override(tmp_path: Path, m
     assert "# <AICTX:END mcp>" in config
     assert "[mcp_servers.aictx]" in config
     assert 'command = "aictx"' in config
-    assert 'args = ["mcp-server", "--repo", ".", "--profile", "full", "--agent-id", "codex", "--adapter-id", "codex"]' in config
+    assert 'args = ["mcp-server", "--repo", ".", "--profile", "core", "--agent-id", "codex", "--adapter-id", "codex"]' in config
 
 
 def test_claude_pre_tool_hook_blocks_generated_runtime_edits(tmp_path: Path):

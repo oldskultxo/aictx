@@ -28,7 +28,7 @@ Check the goal, inspect file drift and complete the review. Use the actual revis
 aictx transfer finish demo --revision 2 --agent-id codex --status success --summary "Reviewed setup instructions"
 ```
 
-A summary records what you reported. To capture a process result see [the check example](TRANSFERS.md). Configure `aictx_transfer` in MCP clients or use the CLI directly. There is no need to run both.
+A summary records what you reported. To capture a process result see [the check example](TRANSFERS.md). Use the five [core MCP tools](MCP.md) in compatible clients or use the CLI directly. There is no need to run both.
 
 ## Existing users
 

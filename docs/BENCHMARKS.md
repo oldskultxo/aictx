@@ -9,6 +9,12 @@ Run `python benchmarks/continuity.py` from a checkout. It creates temporary repo
 
 This is a deterministic protocol exercise with variable timing and output sizes. Classic emits a broader contract. Transfer selects the task explicitly. The switch is a new task in transfer mode and a relevance query in classic mode. The script makes no model calls. Neither CLI bytes nor characters divided by four measure a provider's bill.
 
+## Core protocol results
+
+[Read the measured comparison, method and per-run CSV](https://github.com/oldskultxo/aictx/tree/main/benchmarks/results/core). In the AICTX fixture the median six-call CLI cycle went from 690 to 357 ms across ten matched pairs. The warm MCP cycle went from 30.54 to 28.57 ms. Saving a checkpoint took longer as the candidate also inspected dependencies. Both builds recovered the reported failure and isolated the unrelated task in every final run. Two additional integrity probes distinguish the builds.
+
+These measurements cover local calls with scripted inputs. Model completion, native memory comparisons and billing require separate trials.
+
 ## Paired agent trials
 
 Use the same starting commit, prompt, model version, tool permissions and time limit for every trial. Isolate homes, caches, sessions and worktrees. Randomize run order. Use at least three seeds per task. Stop the first session at a fixed milestone. Measure from restart to the first correct edit, then run hidden acceptance tests. Count repeated failed approaches against a predeclared rubric. Include failures, retries and finalization in the totals.
