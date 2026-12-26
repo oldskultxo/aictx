@@ -430,26 +430,25 @@
         </header>
         <main>
             <section class="hero">
-                <div>
-                    <div class="eyebrow">Practical commands</div>
-                    <h1>AICTX User Manual.</h1>
-                    <p class="lead">Copy-paste recipes for common AICTX tasks: install, resume, finalize, inspect continuity, use MCP, enable portability, query RepoMap, generate reports and clean up.</p>
-                </div>
-                <div class="card"><span class="pill">install → resume → finalize</span>
-                    <pre><code>pip install aictx
-aictx install
-aictx init
-
-# then let your agent work normally</code></pre>
-                    <ul class="checklist">
-                        <li><code>pip install aictx</code>: installs the AICTX Python package.</li>
-                        <li><code>aictx install</code>: installs global runner integration files.</li>
-                        <li><code>aictx init</code>: initializes AICTX in the current repository.</li>
-                        <li>Supported agents are instructed to run the resume/work/finalize lifecycle.</li>
-                    </ul>
-                </div>
-            </section>
-            <section class="section">
+          <div>
+            <div class="eyebrow">Task transfers</div>
+            <h1>AICTX user manual</h1>
+            <p class="lead">Install from the development checkout with <code>python -m pip install .</code>. In a trusted project, save a checkpoint and open a second session in the same directory.</p>
+            <p><a href="/TRANSFERS.html">Read the protocol</a> · <a href="/BENCHMARKS.html">Measure recovery</a></p>
+          </div>
+          <div class="card">
+            <pre><code>aictx init --workflow transfer --yes
+aictx transfer start DOC-17 --goal "Review setup"
+aictx transfer checkpoint DOC-17 --revision 1 --file README.md --next-action "Check requirements"
+aictx transfer resume DOC-17</code></pre>
+            <p>Inspect drift before using a checkpoint. Pass the latest revision to each write. Use <code>aictx transfer history DOC-17</code> to audit earlier revisions.</p>
+          </div>
+        </section>
+        <section class="section">
+          <h2>Classic workflow</h2>
+          <p>Existing classic projects keep their guidance. Select <code>aictx init --workflow classic</code> for the classic resume and finalize commands. See <a href="/UPGRADE.html">migration and rollback</a>.</p>
+        </section>
+        <section class="section">
                 <h2>Common recipes for active work</h2>
                 <div class="grid">
                     <div class="card"><h3>Check this repo</h3><pre><code>aictx doctor --repo . --json</code></pre></div>

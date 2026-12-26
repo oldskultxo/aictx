@@ -193,7 +193,7 @@ def test_resume_json_includes_quality_and_healthy_markdown_is_not_noisy(tmp_path
         json.dumps({
             "summary": "fresh handoff",
             "completed": ["validated fresh handoff"],
-            "updated_at": "2026-05-24T00:00:00Z",
+            "updated_at": datetime.now(timezone.utc).isoformat(),
             "recommended_starting_points": ["src/live.py"],
         }),
         encoding="utf-8",
@@ -221,7 +221,7 @@ def test_resume_new_contract_reports_pending_validation_not_missing_validation(t
         json.dumps({
             "summary": "fresh handoff",
             "completed": ["fresh setup done"],
-            "updated_at": "2026-05-24T00:00:00Z",
+            "updated_at": datetime.now(timezone.utc).isoformat(),
             "recommended_starting_points": ["src/live.py"],
         }),
         encoding="utf-8",

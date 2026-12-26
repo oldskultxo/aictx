@@ -5,6 +5,8 @@ description: "Understand repo-local memory for coding agents: inspectable projec
 
 # Repo-Local Memory
 
+A transfer selects one task explicitly. Broad repository memory remains a separate classic capability. [Task transfer guide](../TRANSFERS.md)
+
 Repo-local memory means continuity travels with the repository instead of staying only in a chat transcript, provider account, or hidden service. That makes handoffs inspectable and usable by different compatible agents.
 
 AICTX stores inspectable artifacts under `.aictx/` so coding agents can resume from project-local evidence.

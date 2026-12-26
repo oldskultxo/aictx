@@ -5,6 +5,8 @@ description: "Safely remove local AICTX continuity artifacts, repo scaffolding, 
 
 # Cleanup
 
+Back up transfer state before destructive cleanup. Stop all writers first. Classic pruning does not compact the transfer store. Deleting `.aictx/` also removes all local tasks and their history. [Task transfer guide](TRANSFERS.md)
+
 AICTX provides two cleanup levels:
 
 ```bash

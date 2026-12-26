@@ -5,19 +5,25 @@ description: "Public AICTX commands for setup, agent lifecycle, diagnostics, ins
 
 # Usage
 
-AICTX is designed for one simple path:
+## Task transfers
 
-```text
-aictx install
-aictx init
-then let the coding agent work
-```
+Run `aictx init --workflow transfer` to install compact guidance. All transfer actions accept `--repo PATH` and print JSON. The CLI and MCP share one local store. Read the [complete protocol](TRANSFERS.md).
 
-Compatible agents run:
+| Command | Effect |
+|---|---|
+| `aictx transfer list [--offset N]` | List up to ten task IDs |
+| `aictx transfer start ID --goal TEXT` | Create a task, optionally with repeated `--depends-on ID` |
+| `aictx transfer resume ID [--full]` | Inspect the current task and drift |
+| `aictx transfer checkpoint ID --revision N` | Update progress with `--status`, `--summary`, `--next-action`, `--decision`, `--failure` or repeated `--file` |
+| `aictx transfer check ID --revision N --label NAME -- COMMAND` | Capture a local process exit against scoped files |
+| `aictx transfer finish ID --revision N --status success\|failure --summary TEXT` | Record an outcome |
+| `aictx transfer history ID [--revision N]` | List revisions or inspect one historical snapshot |
 
-```text
-resume -> work -> finalize
-```
+Supply `--agent-id NAME` on writes. Use `--help` on an action for exact parameters.
+
+## Classic reference
+
+Select `aictx init --workflow classic` for the following resume/finalize workflow. Setup and cleanup commands are shared.
 
 ## Main commands
 

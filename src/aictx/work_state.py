@@ -684,17 +684,15 @@ def merge_work_state_from_execution(repo_root: Path, prepared: dict[str, Any], e
     if recommended_commands:
         patch["recommended_commands"] = list(patch.get("recommended_commands", []) or []) + recommended_commands
     if bool(result.get("success")):
-        verified: list[str] = []
-        for command in list(execution_log.get("commands_executed", []) or []):
-            text = _truncate(command)
-            if text:
-                verified.append(f"Command succeeded: {text}")
-        for command in list(execution_log.get("tests_executed", []) or []):
-            text = _truncate(command)
-            if text:
-                verified.append(f"Test command passed: {text}")
-        if verified:
-            patch["verified"] = list(patch.get("verified", []) or []) + verified
+        observation = prepared.get("execution_observation") or {}
+        provenance = observation.get("capture_provenance") or {}
+        # A success summary cannot attest to every command in a session.
+        if provenance.get("commands_executed") == "runtime_observed":
+            commands = observation.get("commands_executed") or []
+            if len(commands) == 1 and _truncate(commands[0]):
+                patch["verified"] = list(patch.get("verified", []) or []) + [
+                    f"Command succeeded: {_truncate(commands[0])}"
+                ]
     else:
         risks = []
         for item in list(execution_log.get("notable_errors", []) or []):

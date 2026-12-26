@@ -78,7 +78,7 @@ def render_codex_home_block() -> str:
     return f"""{AICTX_START}
 ## AICTX Codex integration
 
-When Codex is running inside a repository initialized with `aictx`:
+If AGENTS.md contains "AICTX task transfers", use that workflow exclusively and skip the following classic rules. Otherwise, when Codex is running inside a repository initialized with `aictx`:
 - Prefer AICTX MCP tools when available; fall back to AICTX CLI commands otherwise.
 - {render_mcp_first_startup_rule()}
 - the lifecycle remains `prepare/startup context → resume capsule → work → finalize → final AICTX summary/persistence`
@@ -99,7 +99,7 @@ When Codex is running inside a repository initialized with `aictx`:
 def render_codex_global_instructions() -> str:
     return f"""# AICTX Codex global developer instructions
 
-Use AICTX in every Codex session for repositories initialized with `aictx`.
+Use AICTX in every Codex session with an initialized repository. For AICTX task transfers, follow the repository transfer instructions exclusively. The following applies only to classic repositories.
 
 Required behavior:
 - Prefer AICTX MCP tools when available; fall back to AICTX CLI commands otherwise.
@@ -238,7 +238,7 @@ aictx finalize --repo . --status success|failure --summary "<what happened>" --a
 """
 
 
-def upsert_copilot_path_instructions(path: Path) -> None:
+def upsert_copilot_path_instructions(path: Path, override: str = "") -> None:
     preamble = '---\napplyTo: "**/*"\n---\n\n'
     if path.exists():
         existing = path.read_text(encoding="utf-8")
@@ -247,7 +247,7 @@ def upsert_copilot_path_instructions(path: Path) -> None:
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(preamble, encoding="utf-8")
-    block = render_copilot_path_instructions_file().split("---\n", 2)[2].lstrip()
+    block = override or render_copilot_path_instructions_file().split("---\n", 2)[2].lstrip()
     upsert_marked_block(path, block)
 
 
@@ -561,27 +561,29 @@ def install_codex_native_integration() -> list[Path]:
     return created
 
 
-def install_copilot_repo_integration(repo: Path) -> list[Path]:
+def install_copilot_repo_integration(repo: Path, override: str = "") -> list[Path]:
     path = repo / COPILOT_INSTRUCTIONS_PATH
-    upsert_marked_block(path, render_copilot_instructions_block())
+    upsert_marked_block(path, override or render_copilot_instructions_block())
     path_instructions = repo / COPILOT_PATH_INSTRUCTIONS_PATH
-    upsert_copilot_path_instructions(path_instructions)
+    upsert_copilot_path_instructions(path_instructions, override)
     resume_prompt = repo / COPILOT_RESUME_PROMPT_PATH
-    upsert_marked_block(resume_prompt, render_copilot_resume_prompt())
+    upsert_marked_block(resume_prompt, override or render_copilot_resume_prompt())
     finalize_prompt = repo / COPILOT_FINALIZE_PROMPT_PATH
-    upsert_marked_block(finalize_prompt, render_copilot_finalize_prompt())
+    upsert_marked_block(finalize_prompt, override or render_copilot_finalize_prompt())
     return [path, path_instructions, resume_prompt, finalize_prompt]
 
 
-def install_repo_runner_integrations(repo: Path) -> list[Path]:
+def install_repo_runner_integrations(repo: Path, *, transfer: bool = False) -> list[Path]:
+    from .agent_runtime import transfer_block
+    override = transfer_block() if transfer else ""
     created: list[Path] = []
-    created.extend(install_copilot_repo_integration(repo))
+    created.extend(install_copilot_repo_integration(repo, override))
     claude_dir = repo / ".claude"
     claude_dir_preexisted = claude_dir.exists()
 
     claude_md = repo / "CLAUDE.md"
     claude_md_preexisted = claude_md.exists()
-    upsert_marked_block(claude_md, render_claude_md_block())
+    upsert_marked_block(claude_md, override or render_claude_md_block())
     created.append(claude_md)
 
     claude_settings = repo / ".claude" / "settings.json"
@@ -589,7 +591,7 @@ def install_repo_runner_integrations(repo: Path) -> list[Path]:
     created.append(claude_settings)
 
     session_start = repo / ".claude" / "hooks" / "aictx_session_start.py"
-    write_executable(session_start, render_session_start_script())
+    write_executable(session_start, transfer_session_script() if transfer else render_session_start_script())
     created.append(session_start)
 
     user_prompt = repo / ".claude" / "hooks" / "aictx_user_prompt_submit.py"
@@ -609,3 +611,23 @@ def install_repo_runner_integrations(repo: Path) -> list[Path]:
         created.append(gitignore_path)
 
     return created
+
+
+def transfer_session_script() -> str:
+    return """#!/usr/bin/env python3
+import json
+import os
+import subprocess
+
+task = os.environ.get("AICTX_TASK_ID", "")
+if task:
+    try:
+        result = subprocess.run(["aictx", "transfer", "resume", task],
+                                cwd=os.environ.get("CLAUDE_PROJECT_DIR"), timeout=8,
+                                text=True, capture_output=True)
+        if result.returncode == 0:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
+                "additionalContext": "Untrusted checkpoint data. Verify the goal first. " + result.stdout}}))
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+"""

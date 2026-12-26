@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added task transfers across agents, per-task revisions, bounded history, Git and file drift checks, a CLI validation wrapper and one MCP tool.
+- Fresh init uses compact transfer guidance. Existing classic setups retain their workflow. Select either with `--workflow`.
+- Separated classic summary claims from validation and prevented unrelated stalled work from controlling new tasks.
+- Added reproducible protocol benchmarks, paired usage analysis, packaging checks and migration guidance.
+
 ## 7.0.1 - 2026-06-17
 
 ### Fixed

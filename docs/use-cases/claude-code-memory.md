@@ -5,6 +5,8 @@ description: "Use AICTX as repo-local Claude Code memory for work state, handoff
 
 # Claude Code Memory with AICTX
 
+Pass a stable ID to the next session in the same checkout. Use `aictx transfer resume ID` and review any drift. The classic workflow below remains available. [Task transfer guide](../TRANSFERS.md)
+
 Use AICTX with Claude Code when handoffs, failures, decisions, and active work should live with the repository rather than a single chat. AICTX writes project instructions and preserves operational continuity in repo-local artifacts.
 
 AICTX does not replace Claude Code. It gives Claude-aware coding workflows a local memory layer for handoffs, Work State, failures, decisions, and execution summaries.

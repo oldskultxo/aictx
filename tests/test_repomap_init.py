@@ -19,7 +19,7 @@ def _patch_init_environment(monkeypatch, global_config: dict):
     monkeypatch.setattr(cli, "install_global_agent_runtime", lambda _write_json: [])
     monkeypatch.setattr(cli, "copy_local_agent_runtime", lambda repo: repo / ".aictx" / "local_agent_runtime.md")
     monkeypatch.setattr(cli, "prepare_repo_runtime", lambda repo: [])
-    monkeypatch.setattr(cli, "install_repo_runner_integrations", lambda repo: [])
+    monkeypatch.setattr(cli, "install_repo_runner_integrations", lambda repo, **kwargs: [])
     monkeypatch.setattr(cli, "upsert_marked_block", lambda *args, **kwargs: None)
     monkeypatch.setattr(cli, "remove_marked_block", lambda *args, **kwargs: None)
     monkeypatch.setattr(cli, "persist_repo_communication_mode", lambda repo, mode: None)

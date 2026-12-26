@@ -5,6 +5,8 @@ description: "Understand AICTX execution contracts, compliance records, and how 
 
 # Execution Contracts and Compliance
 
+The contract below belongs to classic mode. Transfers expose facts, scope and drift for agent judgment. They do not automatically bind an agent to a first file or execute stored text. [Task transfer guide](TRANSFERS.md)
+
 AICTX keeps a compact contract loop around the normal agent lifecycle, with persisted contract records and evaluated-only reporting.
 
 ```text

@@ -3638,6 +3638,21 @@ def build_resume_capsule(
     context["adapter_id"] = str(adapter_id or agent_id or "")
     limit = 8 if full else 4
     profile = _resume_task_profile(request)
+    # A stalled task is urgent only within its own scope. In particular,
+    # recency and a suggested path are correlated, not two relevance votes.
+    previous = context.get("active_work_state") or context.get("recent_work_state") or {}
+    prior = context.get("handoff") or {}
+    terms = profile["request_terms"] - {"add", "fix", "update", "change", "implement", "support", "test", "tests", "src"}
+    prior_terms = _resume_request_terms(" ".join(str(item or "") for item in (
+        previous.get("goal"), previous.get("active_files"), prior.get("summary"),
+        prior.get("recommended_starting_points"),
+    )))
+    stalled = previous.get("status") in {"paused", "blocked"} or prior.get("status") in {"failed", "blocked", "unresolved"}
+    unrelated = (stalled and terms and not terms.intersection(prior_terms)
+                 and not profile["explicit_continuation"] and "continue" not in terms and "resume" not in terms)
+    if unrelated:
+        context = dict(context, recent_work_state={}, active_work_state={}, handoff={},
+                       continuity_brief={}, procedural_reuse={}, failures=[], ranked_items=[])
     entry_points, fallback_entry_points, entry_warnings = _resume_collect_entry_points(repo_root, context, limit=limit, profile=profile)
     repo_map = _resume_repo_map_slice(context, limit=limit, profile=profile, repo_root=repo_root)
     structural_entry_points = build_structural_entry_points(
@@ -3685,6 +3700,14 @@ def build_resume_capsule(
         repo_map=repo_map,
         broken=entry_warnings,
     )
+    if unrelated or (continuity_match["level"] == "low" and
+                     "handoff_demoted_unrelated" in continuity_match["signals"]):
+        first_action = _resume_first_action(entry_points=[], fallback_entry_points=[], repo_map={})
+        fallback_entry_points = [] if unrelated else fallback_entry_points
+        entry_points = []
+    if unrelated:
+        continuity_match = {"level": "low", "score": 0, "contract_strength": "exploratory",
+                            "signals": ["unrelated_stalled_task"], "reason": "No shared task terms"}
     previous_contract_result = compact_previous_contract_result(repo_root)
     execution_contract = _build_execution_contract(
         repo_root,
@@ -3704,9 +3727,7 @@ def build_resume_capsule(
 
     validated = _clean_string_list(
         list(active.get("verified", []) or [])
-        + list(recent.get("verified", []) or [])
-        + list(handoff.get("completed", []) or [])
-        + [f"Test observed: {item}" for item in _clean_string_list(handoff.get("tests_observed"), limit=3)],
+        + list(recent.get("verified", []) or []),
         limit=8 if full else 3,
     )
     failures = []
@@ -3852,6 +3873,8 @@ def build_resume_capsule(
             "entry_points": entry_points,
             "fallback_entry_points": fallback_entry_points,
             "repo_map": repo_map,
+            "reported": _clean_string_list(handoff.get("completed"), limit=3),
+            "observed_tests": _clean_string_list(handoff.get("tests_observed"), limit=3),
             "validated": validated,
             "failures": _clean_string_list(failures, limit=8 if full else 3),
             "decisions": _clean_string_list(decisions, limit=8 if full else 3),

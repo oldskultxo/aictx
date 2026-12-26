@@ -5,6 +5,8 @@ description: "Install and initialize the official Python `aictx` CLI for repo-lo
 
 # Installation
 
+From a checkout containing the transfer command run `python -m pip install .`. Confirm `aictx transfer --help` before using development features. Fresh repositories select transfers. Existing classic setups can switch with `aictx init --workflow transfer`. The classic setup below remains available with `--workflow classic`. [Task transfer guide](TRANSFERS.md)
+
 This guide explains how to install AICTX once, initialize a repo, and give supported coding agents a local continuity loop without changing how you work.
 
 The normal product experience is:

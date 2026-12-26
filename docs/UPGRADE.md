@@ -5,6 +5,10 @@ description: "Upgrade the official Python `aictx` package and refresh repo-local
 
 # Upgrade guide
 
+## Development branch
+
+Before switching, finish outstanding classic sessions. Install from source with `python -m pip install .` and refresh any global guidance with `aictx install`. Run `aictx init --workflow transfer` in each worktree. Check `aictx transfer list`. The transfer store starts empty. Bring over important decisions manually. Revert the guidance with `aictx init --workflow classic`. Both stores remain intact. Fresh repositories use transfer instructions by default. Review generated files before committing. [Task transfer guide](TRANSFERS.md)
+
 ## Current line: 7.0.x
 
 Current documented runtime: `7.0.1`.

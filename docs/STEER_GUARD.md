@@ -5,6 +5,8 @@ description: "Read-only user-intervention classification for active AICTX agent 
 
 # Steer Guard
 
+When the user changes goals in a transfer session, checkpoint the old ID and select the new ID explicitly. Steer classification does not switch tasks. [Task transfer guide](TRANSFERS.md)
+
 Steer Guard is a lightweight read-only classifier for user comments that arrive while an agent is already working. It decides whether the message changes the active task, scope, strategy, validation expectations, or should be treated as a side comment.
 
 It complements Continuity Guard:

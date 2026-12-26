@@ -5,6 +5,8 @@ description: "Compare AGENTS.md instructions with AICTX repo-local memory, runti
 
 # AICTX vs AGENTS.md
 
+Compare recovery by exact task ID, drift detection and measured end-to-end cost. See the [evaluation protocol](../BENCHMARKS.md). [Task transfer guide](../TRANSFERS.md)
+
 `AGENTS.md` tells agents how to behave in a repository. AICTX helps them remember what actually happened there. AICTX can generate and use instructions, but it is broader than an instruction file.
 
 AICTX adds repo-local runtime continuity: Work State, handoffs, decisions, failure memory, execution summaries, and optional RepoMap hints.

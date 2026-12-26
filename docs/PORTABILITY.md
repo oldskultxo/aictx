@@ -5,6 +5,8 @@ description: "Configure AICTX portable continuity so small teams can share safe,
 
 # Git-portable continuity
 
+The local transfer database and SQLite sidecars must remain ignored. Git portability applies only to the classic artifacts below. Use `aictx init --workflow classic --portable-continuity` when sharing classic artifacts. [Task transfer guide](TRANSFERS.md)
+
 AICTX does not sync anything. Git is the transport.
 
 When enabled, AICTX writes a team-safe Git policy that allows committing a safe subset of canonical `.aictx/` artifacts and adds merge hints for append-only JSONL continuity files.

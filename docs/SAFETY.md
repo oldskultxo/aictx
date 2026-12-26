@@ -5,6 +5,8 @@ description: "Learn AICTX safety boundaries, repo-local artifact behavior, porta
 
 # Safety
 
+Use trusted worktrees. Never blindly run a saved string. Only the local `transfer check` wrapper starts a caller-supplied process with your permissions. It stores a label and exit evidence. Protect task text, database files and backups as sensitive project data. [Task transfer guide](TRANSFERS.md)
+
 AICTX is repo-local, inspectable, and conservative. It is designed to preserve operational continuity without pretending to sandbox agents, replace review, or hide state from users.
 
 Git-portable continuity is opt-in. Portable allowlisting alone is not enough to keep secrets out of Git, so AICTX redacts secret-like values before writing portable artifacts.

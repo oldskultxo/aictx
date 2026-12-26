@@ -5,6 +5,8 @@ description: "Learn how AICTX captures failed commands, tests, builds, and resol
 
 # Failure Memory
 
+Use `aictx transfer checkpoint ID --revision N --failure TEXT` for a scoped report. A wrapped check records its exit separately. The classic pattern index described below remains independent. [Task transfer guide](TRANSFERS.md)
+
 Failure Memory stores observed failure patterns as repo-local, inspectable data.
 
 ---
