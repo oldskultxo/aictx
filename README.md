@@ -42,6 +42,10 @@ The first command returns the parser checkpoint. The second creates an independe
 
 AICTX stores checkpoints locally under `.aictx/`. Agents save progress explicitly. With `AICTX_TASK_ID` set, Claude Code hooks can flag interrupted edits for review. Work after the last checkpoint may be lost. There is no automatic cloud sync, model call, task scheduler or guarantee of lower cost. [Measure it](docs/BENCHMARKS.md) with your own tasks.
 
+## What changed in the benchmark?
+
+Across 40 scripted runs per build, both versions recovered the parser failure and kept its path out of the billing task. The difference showed up when the repository changed. AICTX now withdrew a passing result after an imported file changed and kept it after a documentation-only commit. The [full results](benchmarks/results/core/README.md) include slower MCP writes, timing distributions and reproduction steps.
+
 ## Existing installations
 
 Fresh repositories use transfer guidance. Existing classic workflows keep `aictx resume`, `aictx finalize`, Work State, failure memory, contracts, RepoMap, Git portability and Continuity View. Select `aictx init --workflow classic` to use those managed instructions. The two workflows store separate state. [Read the migration guide](docs/UPGRADE.md) before switching.
