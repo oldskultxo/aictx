@@ -9,7 +9,7 @@ Claude Code runs out of quota halfway through billing. Codex is already changing
 
 ## Set up the first two branches
 
-Install the [8.2 preview](QUICKSTART.md). Start in a trusted, clean Git repository with a commit, with the original checkout on your billing branch. Pick unused paths and branch names.
+Install [AICTX 8.2](QUICKSTART.md). Start in a trusted, clean Git repository with a commit, with the original checkout on your billing branch. Pick unused paths and branch names.
 
 ```sh
 aictx setup --client claude --client codex

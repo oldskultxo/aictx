@@ -5,9 +5,18 @@ description: "Reproduce local handoff checks, file contention, hook latency and 
 
 # AICTX measurements
 
-## 8.2 preview · Three branches and two provider switches
+## 8.2 · Three branches and two provider switches
 
-Run `python benchmarks/worktrees.py` from the [preview checkout](QUICKSTART.md). The fixture creates two linked worktrees, edits the same path under active reservations, interrupts one edit and opens a third branch. A fresh stdio MCP server handles each tool call. All assertions must pass before a row is printed.
+With Git and Python 3.11+ in an empty directory, run the following commands.
+
+```sh
+git clone --branch v8.2.0 --single-branch https://github.com/oldskultxo/aictx.git
+cd aictx
+python3 benchmarks/worktrees.py
+python3 benchmarks/assistant.py
+```
+
+The fixture creates two linked worktrees, edits the same path under active reservations, interrupts one edit and opens a third branch. A fresh stdio MCP server handles each tool call. All assertions must pass before a row is printed.
 
 | Switch | Saved task | Missing post-edit event | Third branch with matching inputs | Changed inputs |
 |---|---|---|---|---|
@@ -18,7 +27,7 @@ Each direction also checks same-checkout denial, cross-worktree warnings, isolat
 
 In a separate ten-round synthetic hook run on Linux with CPython 3.12, median process time was 75.7 ms before and 75.5 ms after an edit. All ten competing edits were denied. Hardware load and process startup affect timings. Do not infer a speedup from comparisons with older runs.
 
-[Switch results](https://github.com/oldskultxo/aictx/blob/feat/8.2/benchmarks/results/worktrees.csv) · [Hook samples](https://github.com/oldskultxo/aictx/blob/feat/8.2/benchmarks/results/assistant.csv) · [Walkthrough](WORKTREES.md)
+[Switch results](https://github.com/oldskultxo/aictx/blob/v8.2.0/benchmarks/results/worktrees.csv) · [Hook samples](https://github.com/oldskultxo/aictx/blob/v8.2.0/benchmarks/results/assistant.csv) · [Walkthrough](WORKTREES.md)
 
 ## 8.1 baseline
 

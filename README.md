@@ -20,13 +20,12 @@ In one checkout, supported edits block on overlapping reservations. In separate 
 
 [Install 8.2 and verify your first handoff](docs/QUICKSTART.md) · [Upgrading from 7.x](docs/UPGRADE.md)
 
-With Git and Python 3.11+, run this in an empty directory in a POSIX shell. This preview installs from the 8.2 branch. PyPI 8.1.1 does not include these features.
+With Git and Python 3.11+, run this in an empty directory in a POSIX shell. If upgrading, stop older sessions and [update all linked worktrees together](docs/UPGRADE.md).
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-git clone --branch feat/8.2 --single-branch https://github.com/oldskultxo/aictx.git
-python -m pip install ./aictx
+python -m pip install --upgrade "aictx>=8.2,<9"
 aictx --version
 ```
 

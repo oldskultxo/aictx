@@ -1,6 +1,6 @@
 # Changelog
 
-## 8.2.0 (unreleased)
+## 8.2.0
 
 - Scope discovery and automatic recovery to a branch and checkout. Mark interrupted edits as pending and request milestone checkpoints.
 - Block overlapping writes in the same checkout, warn across worktrees, and keep team task IDs exclusive.

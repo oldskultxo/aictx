@@ -27,12 +27,11 @@ Use Git and Python 3.11+ in a POSIX shell. Start in an empty directory. See [thr
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-git clone --branch feat/8.2 --single-branch https://github.com/oldskultxo/aictx.git
-python -m pip install ./aictx
+python -m pip install --upgrade "aictx>=8.2,<9"
 aictx --version
 ```
 
-Check for 8.2.0. This guide targets the development branch. The current PyPI release is 8.1.1. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
+Check for 8.2.0 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
 
 ## 2. Verify a handoff without an AI account
 
@@ -73,7 +72,7 @@ Claude Code runs out of quota halfway through billing. Codex is already changing
 
 ## Set up the first two branches
 
-Install the [8.2 preview](https://aictx.org/QUICKSTART.html). Start in a trusted, clean Git repository with a commit, with the original checkout on your billing branch. Pick unused paths and branch names.
+Install [AICTX 8.2](https://aictx.org/QUICKSTART.html). Start in a trusted, clean Git repository with a commit, with the original checkout on your billing branch. Pick unused paths and branch names.
 
 ```sh
 aictx setup --client claude --client codex
@@ -463,7 +462,7 @@ The share action writes to the common board. Use it only when requested. A bound
 
 # Upgrade from 7.x
 
-Already on 8.0 or 8.1? The 8.2 preview keeps your existing databases. [Setup](https://aictx.org/ASSIST.html) is optional. Recheck custom MCP entries before switching profiles. Restart clients after updating. Stop old sessions and upgrade all linked worktrees together. Back up the shared board before switching versions. Old reservations with unknown locations block conservatively until expiry. Rerun setup to refresh managed local guidance. Review shared instructions explicitly. See [conflict policy and recovery](https://aictx.org/WORKTREES.html).
+Already on 8.0 or 8.1? AICTX 8.2 keeps your existing databases. [Setup](https://aictx.org/ASSIST.html) is optional. Recheck custom MCP entries before switching profiles. Restart clients after updating. Stop old sessions and upgrade all linked worktrees together. Back up the shared board before switching versions. Old reservations with unknown locations block conservatively until expiry. Rerun setup to refresh managed local guidance. Review shared instructions explicitly. See [conflict policy and recovery](https://aictx.org/WORKTREES.html).
 
 Version 8 removes the classic runtime, its Python middleware exports, the global installer, the RepoMap extra, generated wrappers and the readonly, standard and full MCP profiles. Scripts using top-level resume or finalize need a deliberate migration. There is no automatic conversion of classic Work State.
 
@@ -479,9 +478,18 @@ The new installer never deletes project or user state. Review the Git diff and e
 
 # AICTX measurements
 
-## 8.2 preview · Three branches and two provider switches
+## 8.2 · Three branches and two provider switches
 
-Run `python benchmarks/worktrees.py` from the [preview checkout](https://aictx.org/QUICKSTART.html). The fixture creates two linked worktrees, edits the same path under active reservations, interrupts one edit and opens a third branch. A fresh stdio MCP server handles each tool call. All assertions must pass before a row is printed.
+With Git and Python 3.11+ in an empty directory, run the following commands.
+
+```sh
+git clone --branch v8.2.0 --single-branch https://github.com/oldskultxo/aictx.git
+cd aictx
+python3 benchmarks/worktrees.py
+python3 benchmarks/assistant.py
+```
+
+The fixture creates two linked worktrees, edits the same path under active reservations, interrupts one edit and opens a third branch. A fresh stdio MCP server handles each tool call. All assertions must pass before a row is printed.
 
 | Switch | Saved task | Missing post-edit event | Third branch with matching inputs | Changed inputs |
 |---|---|---|---|---|
@@ -492,7 +500,7 @@ Each direction also checks same-checkout denial, cross-worktree warnings, isolat
 
 In a separate ten-round synthetic hook run on Linux with CPython 3.12, median process time was 75.7 ms before and 75.5 ms after an edit. All ten competing edits were denied. Hardware load and process startup affect timings. Do not infer a speedup from comparisons with older runs.
 
-[Switch results](https://github.com/oldskultxo/aictx/blob/feat/8.2/benchmarks/results/worktrees.csv) · [Hook samples](https://github.com/oldskultxo/aictx/blob/feat/8.2/benchmarks/results/assistant.csv) · [Walkthrough](https://aictx.org/WORKTREES.html)
+[Switch results](https://github.com/oldskultxo/aictx/blob/v8.2.0/benchmarks/results/worktrees.csv) · [Hook samples](https://github.com/oldskultxo/aictx/blob/v8.2.0/benchmarks/results/assistant.csv) · [Walkthrough](https://aictx.org/WORKTREES.html)
 
 ## 8.1 baseline
 

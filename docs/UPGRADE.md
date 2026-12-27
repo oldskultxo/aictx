@@ -18,7 +18,7 @@ redirect_from:
 
 # Upgrade from 7.x
 
-Already on 8.0 or 8.1? The 8.2 preview keeps your existing databases. [Setup](ASSIST.md) is optional. Recheck custom MCP entries before switching profiles. Restart clients after updating. Stop old sessions and upgrade all linked worktrees together. Back up the shared board before switching versions. Old reservations with unknown locations block conservatively until expiry. Rerun setup to refresh managed local guidance. Review shared instructions explicitly. See [conflict policy and recovery](WORKTREES.md).
+Already on 8.0 or 8.1? AICTX 8.2 keeps your existing databases. [Setup](ASSIST.md) is optional. Recheck custom MCP entries before switching profiles. Restart clients after updating. Stop old sessions and upgrade all linked worktrees together. Back up the shared board before switching versions. Old reservations with unknown locations block conservatively until expiry. Rerun setup to refresh managed local guidance. Review shared instructions explicitly. See [conflict policy and recovery](WORKTREES.md).
 
 Version 8 removes the classic runtime, its Python middleware exports, the global installer, the RepoMap extra, generated wrappers and the readonly, standard and full MCP profiles. Scripts using top-level resume or finalize need a deliberate migration. There is no automatic conversion of classic Work State.
 
