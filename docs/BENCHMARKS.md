@@ -5,6 +5,26 @@ description: "Reproduce checks for coordination, transfer evidence and decision 
 
 # What the tests establish
 
+## Eight tasks competing for one file
+
+Run from the root of an AICTX checkout with Python 3.11+ and Git. The script runs the checkout code in temporary repositories. It needs no credentials.
+
+```sh
+python benchmarks/reservations.py
+```
+
+| Round | Independent task IDs | Accepted | Refused for overlap |
+|---|---:|---:|---:|
+| 1 | 8 | 1 | 7 |
+| 2 | 8 | 1 | 7 |
+| 3 | 8 | 1 | 7 |
+
+[Raw CSV](https://github.com/oldskultxo/aictx/blob/main/benchmarks/results/reservations.csv) · [Experiment source](https://github.com/oldskultxo/aictx/blob/main/benchmarks/reservations.py)
+
+Each process tries to claim its own task on billing.py. The experiment checks that every rejection names the winning owner and task. Any other error fails the run. These results cover the local reservation check on AICTX 8.0.0 (Linux, Python 3.12). They do not measure throughput, token savings or conflict rates in real teams.
+
+## Additional checks
+
 Run `make ci` in a clean checkout with Python 3.11+ and Git. The suite validates the CLI, MCP, generated integrations and installation from a wheel. To inspect one area, use the commands below after `make venv` and activation of .venv.
 
 | Command | Question |

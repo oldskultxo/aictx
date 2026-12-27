@@ -19,6 +19,7 @@ impacted: venv
 	$(PY) -m aictx decision check --base $(or $(BASE),HEAD) --run $(PY) -m pytest -q
 
 smoke: venv
+	$(PY) scripts/generate-agent-docs.py --check
 	$(PY) -m aictx decision check --all
 	$(PY) scripts/generate-agent-integrations.py
 	git diff --exit-code -- integrations .agents .claude-plugin

@@ -1,6 +1,13 @@
 ---
 title: "Local agent teams"
 description: "Reserve files and hand off tasks across linked Git worktrees with Claude Code, Codex and Copilot CLI."
+redirect_from:
+  - /PLUGINS.html
+  - /use-cases/
+  - /use-cases/claude-code-memory.html
+  - /use-cases/codex-memory.html
+  - /use-cases/github-copilot-memory.html
+  - /use-cases/shared-continuity-across-agents.html
 ---
 
 # Local agent teams
@@ -9,7 +16,7 @@ Use this when two agents might edit the same file or when you want to pass work 
 
 ## Try it with two terminals
 
-Install this checkout with `python -m pip install .`. Run from the root of a trusted Git worktree. No init or background process is required. Adapt the file paths to your project.
+Install AICTX 8 in a fresh virtual environment with `python -m pip install "aictx>=8,<9"`. Run from the root of a trusted Git worktree. No init or background process is required. Adapt the file paths to your project.
 
 ```sh
 aictx team add R7 --agent-id lead --goal "Round refunds per line" --file billing.py --to claude

@@ -1,6 +1,17 @@
 ---
 title: "Hand off a task between coding agents"
 description: "Resume one task by ID, inspect Git drift and check the evidence behind a reported result."
+redirect_from:
+  - /EXECUTION_SUMMARY.html
+  - /HANDOFFS.html
+  - /LIMITATIONS.html
+  - /WORK_STATE.html
+  - /concepts/
+  - /concepts/ai-coding-agent-memory.html
+  - /concepts/failure-memory-for-coding-agents.html
+  - /concepts/local-memory-for-ai-coding-tools.html
+  - /concepts/operational-memory.html
+  - /concepts/repo-local-memory.html
 ---
 
 # Hand off a task between coding agents
@@ -11,7 +22,7 @@ Use this workflow when changing sessions, providers or runners in **the same wor
 
 ## Try a handoff
 
-From this checkout, install the development version in an isolated Python environment with `python -m pip install .`. In a trusted project with a README run the following. Substitute your own paths and task ID.
+Install AICTX 8 in a fresh virtual environment with `python -m pip install "aictx>=8,<9"`. In a trusted project with a README run the following. Substitute your own paths and task ID.
 
 ```bash
 aictx init

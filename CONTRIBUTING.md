@@ -7,3 +7,5 @@ Keep runtime dependencies in the standard library. Include regression tests and 
 Edit `integrations/templates/agent-guidance.md` and regenerate with `python scripts/generate-agent-integrations.py`. Stage regenerated files before the integration check. When changing the version, update pyproject.toml and src/aictx/_version.py together and regenerate the manifests.
 
 Report security issues through [the security policy](SECURITY.md).
+
+After editing the public guides or agent guidance, run `python scripts/generate-agent-docs.py`. CI checks all three plain-text files and runs the collision example from the README in a disposable repository.
