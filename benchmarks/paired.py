@@ -61,7 +61,7 @@ def trial(src, fixture, interface, profile, i):
             return subprocess.check_output(cmd + args, cwd=repo, env=env)
 
         started = time.perf_counter_ns()
-        cli(["init", "--workflow", "transfer", "--yes", "--no-register"])
+        cli(["init", "--workflow", "transfer", "--yes", "--no-register"] if profile == "full" else ["init"])
         init_ms = (time.perf_counter_ns() - started) / 1e6
         log = {
             "init_ms": init_ms,
@@ -237,7 +237,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--blocks", type=int, default=10)
     parser.add_argument("--candidate", default="HEAD")
-    parser.add_argument("--profile", default="core")
+    parser.add_argument("--profile", choices=["core"], default="core")
     parser.add_argument("--summarize", action="store_true")
     args = parser.parse_args()
     if args.summarize:

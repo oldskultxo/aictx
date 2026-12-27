@@ -1,13 +1,12 @@
 # Changelog
 
-## Unreleased
+## 8.0.0
 
-- Added task transfers across agents, per-task revisions, bounded history, Git and file drift checks, a CLI validation wrapper and a compatibility MCP tool.
-- Added the five-tool core profile, exact goal matching, selective Git invalidation and bounded local import discovery. Existing clients using classic MCP schemas should pin their profile.
-- Removed redundant instructions, prompt steering and classic scaffolding from basic transfer setup. Added pending edit recovery, integrity probes and paired benchmarks.
-- Fresh init uses compact transfer guidance. Existing classic setups retain their workflow. Select either with `--workflow`.
-- Separated classic summary claims from validation and prevented unrelated stalled work from controlling new tasks.
-- Added reproducible protocol benchmarks, paired usage analysis, packaging checks and migration guidance.
+- **Breaking change.** Removed the classic runtime, middleware API, global setup commands, legacy MCP profiles and optional parsing package. Read the [migration guide](docs/UPGRADE.md) before updating.
+- Link decisions in Git to source and test paths. Select checks with a Git diff and your own runner.
+- Transfer scoped tasks with revision history, drift detection and local check evidence.
+- Coordinate local agents across linked Git worktrees with file reservations, reviewed recovery and optional hooks.
+- Keep initialization local to the checkout. Use five MCP tools by default or enable the team profile.
 
 ## 7.0.1 - 2026-06-17
 

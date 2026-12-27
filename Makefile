@@ -1,65 +1,43 @@
 PYTHON ?= python3
 VENV ?= .venv
-VENV_PYTHON := $(VENV)/bin/python
-VENV_PIP := $(VENV_PYTHON) -m pip
-AICTX_MODULE := PYTHONPATH=src $(VENV_PYTHON) -m aictx
-VENV_READY := $(VENV)/.aictx-ready
-INSTALL_INPUTS := pyproject.toml Makefile $(shell find src -type f | sort)
+PY := $(abspath $(VENV))/bin/python
+READY := $(VENV)/.aictx-ready
 
-.PHONY: check-python venv init-from-local test smoke package-check wheel-install-check ci clean-smoke clean-temp
+.PHONY: venv test impacted smoke wheel-install-check ci
 
-check-python:
-	@$(PYTHON) -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' || { echo "aictx requires Python >= 3.11. Run with: make test PYTHON=python3.12"; exit 1; }
+$(READY): pyproject.toml Makefile
+	$(PYTHON) -m venv $(VENV)
+	$(PY) -m pip install -e . pytest build
+	touch $@
 
-$(VENV_PYTHON): | check-python
-	@if [ ! -x "$(VENV_PYTHON)" ]; then $(PYTHON) -m venv $(VENV); fi
+venv: $(READY)
 
-$(VENV_READY): $(VENV_PYTHON) $(INSTALL_INPUTS)
-	$(VENV_PIP) install --upgrade pip
-	$(VENV_PIP) install --ignore-installed -e . pytest build
-	@touch $(VENV_READY)
+test: venv
+	$(PY) -m pytest -q
 
-venv: $(VENV_READY)
+impacted: venv
+	$(PY) -m aictx decision check --base $(or $(BASE),HEAD) --run $(PY) -m pytest -q
 
-init-from-local:
-	PYTHONPATH=src .venv/bin/python -m aictx init --repo . --yes
+smoke: venv
+	$(PY) -m aictx decision check --all
+	$(PY) scripts/generate-agent-integrations.py
+	git diff --exit-code -- integrations .agents .claude-plugin
 
-test: check-python $(VENV_READY)
-	$(VENV_PYTHON) -m pytest -q
-
-clean-smoke:
-	rm -rf .tmp/smoke-repo
-	mkdir -p .tmp/smoke-repo
-
-clean-temp:
-	rm -rf .temp .tmp
-
-smoke: check-python $(VENV_READY) clean-smoke
-	$(AICTX_MODULE) init --repo .tmp/smoke-repo --yes --no-register
-	$(AICTX_MODULE) internal boot --repo .tmp/smoke-repo >/dev/null
-	$(AICTX_MODULE) internal packet --task "debug failing integration" >/dev/null
-	$(AICTX_MODULE) internal execution prepare --repo .tmp/smoke-repo --task "review middleware behavior" --agent-id smoke-agent --execution-id smoke-prepare --files-opened src/a.py src/b.py --files-reopened src/a.py > .tmp/smoke-repo/prepared.json
-	$(AICTX_MODULE) internal execution finalize --prepared .tmp/smoke-repo/prepared.json --success --validated-learning --files-opened src/a.py src/b.py --files-reopened src/a.py --result-summary "Smoke flow completed." >/dev/null
-	$(AICTX_MODULE) report real-usage --repo .tmp/smoke-repo >/dev/null
-
-package-check: check-python $(VENV_READY)
-	$(VENV_PYTHON) -m build
-
-wheel-install-check: check-python package-check
-	WHEEL_PATH="$$( $(PYTHON) -c 'import pathlib,tomllib; print("dist/aictx-" + tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"] + "-py3-none-any.whl")' )"; \
-	test -f "$$WHEEL_PATH"; \
-	TMP_VENV="$$(mktemp -d)/aictx-wheel-venv"; \
-	$(PYTHON) -m venv "$$TMP_VENV"; \
-	"$$TMP_VENV/bin/python" -m pip install --upgrade pip; \
-	"$$TMP_VENV/bin/python" -m pip install "$$WHEEL_PATH"; \
-	test "$$("$$TMP_VENV/bin/aictx" --version)" = "aictx $$( $(PYTHON) -c 'import pathlib,tomllib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])' )"; \
-	"$$TMP_VENV/bin/aictx" --help >/dev/null; \
-	TMP_REPO="$$(mktemp -d)"; \
-	"$$TMP_VENV/bin/aictx" init --repo "$$TMP_REPO" --yes --no-register; \
-	"$$TMP_VENV/bin/aictx" transfer start wheel --goal "Installed package" --repo "$$TMP_REPO" && \
-	"$$TMP_VENV/bin/aictx" transfer resume wheel --repo "$$TMP_REPO" && \
-	"$$TMP_VENV/bin/aictx" internal boot --repo "$$TMP_REPO" >/dev/null
+wheel-install-check: venv
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	unset PYTHONPATH; \
+	$(PY) -m build --outdir "$$tmp"; \
+	$(PYTHON) -m venv "$$tmp/env"; \
+	"$$tmp/env/bin/python" -m pip install --no-deps "$$tmp"/*.whl; \
+	$(PY) scripts/check-wheel.py "$$tmp"/*.whl; \
+	cd "$$tmp"; mkdir repo; cd repo; git init -q; \
+	cli="$$tmp/env/bin/aictx"; "$$cli" --version; "$$cli" init; \
+	"$$cli" transfer start wheel --goal "Installed package"; \
+	"$$cli" transfer resume wheel; \
+	touch src.py test.py; \
+	"$$cli" decision add sample --why "Package smoke" --file src.py --test test.py; \
+	"$$cli" decision check --all; \
+	"$$cli" team add work --agent-id lead --file src.py --goal "Smoke"; \
+	"$$cli" team claim work --agent-id codex
 
 ci: test smoke wheel-install-check
-	$(VENV_PYTHON) benchmarks/continuity.py
-	$(MAKE) clean-temp

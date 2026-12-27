@@ -1,17 +1,10 @@
-import json
-import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import pytest
 
 from aictx.mcp.core import TOOLS, call
-from aictx.runner_integrations import (
-    install_repo_runner_integrations,
-    write_merged_claude_settings,
-)
 from aictx.scaffold import init_transfer_scaffold
 from aictx.transfer import observe, perform, run_check
 
@@ -67,7 +60,6 @@ def test_core_flow(repo):
         ("a.rb", "require_relative 'lib/c'", "lib/c.rb"),
         ("A.java", "import pkg.C;", "src/main/java/pkg/C.java"),
         ("a.py", "pass", "pyproject.toml"),
-        ("a.py", "pass", "indexed.py"),
     ],
 )
 def test_dependency(repo, file, source, dep):
@@ -75,13 +67,6 @@ def test_dependency(repo, file, source, dep):
     (repo / "b.py").write_text("import c")
     (repo / dep).parent.mkdir(exist_ok=True, parents=True)
     (repo / dep).write_text("")
-    if dep == "indexed.py":
-        base = repo / ".aictx/repo_map"
-        base.mkdir()
-        (base / "config.json").write_text('{"enabled":true}')
-        (base / "index.json").write_text(
-            '{"files":[{"path":"a.py","imports":[{"module":"indexed"}]}]}'
-        )
     perform(repo, "start", task_id="a", goal="fix", files=[file])
     run_check(repo, "a", 1, "t", "ok", [sys.executable, "-c", "pass"])
     assert "verified" in perform(repo, "resume", task_id="a")
@@ -118,50 +103,15 @@ def test_git_diff_and_new_config(repo):
 
 
 def test_observer(repo, tmp_path):
-    install_repo_runner_integrations(repo, transfer=True)
     perform(repo, "start", task_id="a", goal="fix", failure="old")
     (repo / "file").touch()
-    binary = repo / "aictx"
-    binary.write_text(f'#!/bin/sh\nexec "{sys.executable}" -m aictx "$@"\n')
-    binary.chmod(0o755)
-    env = dict(
-        os.environ,
-        PATH=str(repo) + os.pathsep + os.environ["PATH"],
-        AICTX_TASK_ID="a",
-        CLAUDE_PROJECT_DIR=str(repo),
-        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
-    )
-    subprocess.run(
-        [sys.executable, repo / ".claude/hooks/aictx_observe.py"],
-        input=json.dumps({"tool_input": {"file_path": str(repo / "file")}}),
-        text=True,
-        env=env,
-        check=True,
-    )
+    observe(repo, "a", "file")
     assert perform(repo, "resume", task_id="a")["recovery"]["edited"] == ["file"]
     assert observe(repo, "a", "file")["unchanged"]
     with pytest.raises(ValueError, match="Review"):
         perform(repo, "checkpoint", task_id="a", revision=2)
     perform(repo, "checkpoint", task_id="a", revision=2, files=["file"])
     assert not perform(repo, "resume", task_id="a")["reported"]
-    install_repo_runner_integrations(repo, transfer=False)
-    assert "aictx_observe" not in (repo / ".claude/settings.json").read_text()
-
-
-def test_preserve_settings(repo):
-    path = repo / "settings.json"
-    path.write_text("{bad")
-    with pytest.raises(ValueError):
-        write_merged_claude_settings(path, transfer=True)
-    assert path.read_text() == "{bad"
-    path.write_text('{"hooks":{"UserPromptSubmit":[{"custom":true}]}}')
-    for transfer in (False, True, True):
-        write_merged_claude_settings(path, transfer=transfer)
-    hooks = json.loads(path.read_text())["hooks"]
-    assert hooks["UserPromptSubmit"] == [{"custom": True}]
-    assert len(hooks["PostToolUse"]) == 1
-
-
 def test_killed_runner(repo):
     (repo / "a.py").touch()
     perform(repo, "start", task_id="a", goal="fix", files=["a.py"])
@@ -214,39 +164,6 @@ def test_syntax_error_keeps_failure_not_evidence(repo):
     assert res["reported"]["failure"] == "bad syntax" and "verified" not in res
     with pytest.raises(ValueError):
         run_check(repo, "bug", 1, "t", "ok", [sys.executable, "-c", "pass"])
-
-
-def test_reinstall_global_config(repo, monkeypatch):
-    import tomllib
-    from aictx import runner_integrations as r
-
-    path = repo / "config.toml"
-    monkeypatch.setattr(r, "CODEX_HOME", repo)
-    monkeypatch.setattr(r, "CODEX_CONFIG_PATH", path)
-    path.write_text("[settings]\ncustom=true\n")
-    for profile in ("core", "full", "core", "core"):
-        r.ensure_codex_config_hardening(profile)
-        config = tomllib.loads(path.read_text())
-        assert config["settings"] == {"custom": True}
-        assert profile in config["mcp_servers"]["aictx"]["args"]
-        assert path.read_text().count(r.AICTX_CONFIG_START) == 1
-
-
-def test_transfer_relative_artifact_guard(repo):
-    install_repo_runner_integrations(repo, transfer=True)
-    res = subprocess.run(
-        [sys.executable, repo / ".claude/hooks/aictx_pre_tool_use.py"],
-        cwd=repo,
-        input=json.dumps(
-            {
-                "tool_name": "Write",
-                "tool_input": {"file_path": ".aictx/transfers.sqlite3"},
-            }
-        ),
-        text=True,
-        capture_output=True,
-    )
-    assert res.returncode == 2
 
 
 def test_nested_python_imports(repo):

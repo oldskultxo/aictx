@@ -1,0 +1,12 @@
+{
+  "why": "Linked worktrees share exclusive file reservations. Require review after interruption or input drift and never treat a handoff as verified.",
+  "files": [
+    "src/aictx/mcp/server.py",
+    "src/aictx/team.py",
+    "src/aictx/team_cli.py",
+    "src/aictx/team_hooks.py"
+  ],
+  "tests": [
+    "tests/test_team.py"
+  ]
+}

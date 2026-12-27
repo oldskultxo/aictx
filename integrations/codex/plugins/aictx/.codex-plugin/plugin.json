@@ -1,6 +1,6 @@
 {
   "name": "aictx",
-  "version": "7.0.1",
+  "version": "8.0.0",
   "description": "Use AICTX repo-local operational continuity in Codex.",
   "author": {
     "name": "Santi Santamaria",
@@ -13,22 +13,22 @@
     "aictx",
     "coding-agents",
     "operational-continuity",
-    "repo-local-memory",
+    "worktrees",
     "mcp",
     "codex"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "AICTX",
-    "shortDescription": "Resume and finalize repo-local continuity with AICTX.",
+    "shortDescription": "Review decisions and hand off scoped work.",
     "longDescription": "Packages the AICTX workflow for Codex. Agents should prefer AICTX MCP tools when available and fall back to CLI commands otherwise.",
     "developerName": "Santi Santamaria",
     "category": "Productivity",
     "websiteURL": "https://aictx.org",
     "defaultPrompt": [
-      "Resume AICTX continuity before this task.",
-      "Finalize AICTX continuity after this task.",
-      "Inspect the AICTX Continuity View."
+      "Find decisions linked to the files in this change.",
+      "Review the current transfer before handing off.",
+      "Review the local team queue."
     ]
   }
 }

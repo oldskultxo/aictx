@@ -39,7 +39,7 @@ def license_text() -> str:
 def skill_body(guidance: str) -> str:
     return f"""---
 name: aictx
-description: Use this skill when working in a repository that uses AICTX for repo-local operational continuity. Prefer AICTX MCP tools when available, fall back to CLI commands, and follow the managed transfer or classic workflow.
+description: Use this skill when working in a repository that uses AICTX for repo-local operational continuity. Prefer AICTX MCP tools when available, fall back to CLI commands, and follow the assigned team or transfer task.
 ---
 
 {NOTICE}
@@ -57,19 +57,19 @@ def codex_manifest(version: str) -> dict[str, Any]:
         "homepage": "https://aictx.org",
         "repository": "https://github.com/oldskultxo/aictx",
         "license": "MIT",
-        "keywords": ["aictx", "coding-agents", "operational-continuity", "repo-local-memory", "mcp", "codex"],
+        "keywords": ["aictx", "coding-agents", "operational-continuity", "worktrees", "mcp", "codex"],
         "skills": "./skills/",
         "interface": {
             "displayName": "AICTX",
-            "shortDescription": "Resume and finalize repo-local continuity with AICTX.",
+            "shortDescription": "Review decisions and hand off scoped work.",
             "longDescription": "Packages the AICTX workflow for Codex. Agents should prefer AICTX MCP tools when available and fall back to CLI commands otherwise.",
             "developerName": "Santi Santamaria",
             "category": "Productivity",
             "websiteURL": "https://aictx.org",
             "defaultPrompt": [
-                "Resume AICTX continuity before this task.",
-                "Finalize AICTX continuity after this task.",
-                "Inspect the AICTX Continuity View.",
+                "Find decisions linked to the files in this change.",
+                "Review the current transfer before handing off.",
+                "Review the local team queue.",
             ],
         },
     }
@@ -103,84 +103,8 @@ def generate() -> None:
     write_text(codex_root / "LICENSE", lic)
     write_text(claude_root / "LICENSE", lic)
 
-    write_text(codex_root / "README.md", f"""{NOTICE}
-
-# AICTX for Codex
-
-This plugin packages the `aictx` skill for Codex.
-
-It is MCP-first when AICTX MCP tools are available and CLI-fallback otherwise.
-
-## Contents
-
-- `.codex-plugin/plugin.json`
-- `skills/aictx/SKILL.md`
-
-## Usage
-
-Follow the managed workflow in AGENTS.md. For task transfers, call core MCP (`aictx_resume`, `aictx_checkpoint`, `aictx_finalize`, `aictx_recall`, `aictx_status`) or `aictx transfer resume ID` and checkpoint by revision. See [task transfers](https://aictx.org/TRANSFERS.html).
-
-Classic agents should call these MCP tools when available:
-
-- `aictx_resume`
-- `aictx_finalize`
-- `aictx_view`
-
-If MCP tools are unavailable, agents must use the AICTX CLI fallback:
-
-```bash
-aictx resume --repo . --task "<task summary>" --json
-aictx finalize --repo . --status success --summary "<what changed>" --json
-```
-
-## Distribution
-
-This directory follows the Codex plugin format.
-
-```bash
-codex plugin marketplace add oldskultxo/aictx
-```
-""")
-    write_text(claude_root / "README.md", f"""{NOTICE}
-
-# AICTX for Claude Code
-
-This plugin packages the `aictx` skill for Claude Code.
-
-It is MCP-first when AICTX MCP tools are available and CLI-fallback otherwise.
-
-## Contents
-
-- `.claude-plugin/plugin.json`
-- `skills/aictx/SKILL.md`
-
-## Usage
-
-Follow the managed workflow in AGENTS.md. For task transfers, call core MCP (`aictx_resume`, `aictx_checkpoint`, `aictx_finalize`, `aictx_recall`, `aictx_status`) or `aictx transfer resume ID` and checkpoint by revision. See [task transfers](https://aictx.org/TRANSFERS.html).
-
-Classic agents should call these MCP tools when available:
-
-- `aictx_resume`
-- `aictx_finalize`
-- `aictx_view`
-
-If MCP tools are unavailable, agents must use the AICTX CLI fallback.
-
-## Distribution
-
-This directory follows the Claude Code plugin format.
-
-```text
-/plugin marketplace add oldskultxo/aictx
-/plugin install aictx@oldskultxo
-```
-
-For official Claude listing, validate this directory with:
-
-```bash
-claude plugin validate integrations/claude/plugins/aictx
-```
-""")
+    for root in (codex_root, claude_root):
+        write_text(root / "README.md", f"{NOTICE}\n\nInstall the AICTX 8 CLI separately. See [setup](https://aictx.org/).\n\n{guidance}")
 
     write_json(ROOT / ".agents" / "plugins" / "marketplace.json", {
         "name": "aictx",

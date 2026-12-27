@@ -1,15 +1,11 @@
 from __future__ import annotations
 
-import argparse
 import json
 import sys
-from pathlib import Path
 from typing import Any, BinaryIO
 
 from .._version import __version__
-from ..integrations.mcp_config import DEFAULT_MCP_PROFILE, normalize_mcp_profile
 from . import core
-from .permissions import allowed_tools
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0]
@@ -66,12 +62,13 @@ def handle_request(
     repo: str,
     profile: str,
     agent_id: str = "",
-    adapter_id: str = "",
 ) -> dict[str, Any] | None:
     method = str(req.get("method") or "")
     params = req.get("params") if isinstance(req.get("params"), dict) else {}
     if method == "notifications/initialized":
         return None
+    if method == "ping":
+        return _result(req, {})
     if method == "initialize":
         requested_protocol = str(params.get("protocolVersion") or "")
         protocol_version = (
@@ -84,21 +81,25 @@ def handle_request(
             {
                 "protocolVersion": protocol_version,
                 "serverInfo": {"name": "aictx", "version": __version__},
-                "capabilities": {"tools": {}}
-                if profile == "core"
-                else {"tools": {}, "resources": {}, "prompts": {}},
+                "capabilities": {"tools": {}},
             },
         )
-    if profile == "core":
+    if profile in {"core", "team"}:
+        specs = core.TOOLS
+        if profile == "team":
+            from .. import team_cli
+
+            specs = {**specs, "aictx_team": team_cli.TOOL}
         if method == "tools/list":
-            return _result(
-                req, {"tools": [{"name": k, **v} for k, v in core.TOOLS.items()]}
-            )
+            return _result(req, {"tools": [{"name": k, **v} for k, v in specs.items()]})
         if method == "tools/call":
             arguments = params.get("arguments", {})
             if not isinstance(arguments, dict):
                 return _error_response(req, -32602, "Invalid arguments")
-            data = core.call(repo, str(params.get("name", "")), arguments, agent_id)
+            if profile == "team" and params.get("name") == "aictx_team":
+                data = team_cli.call(repo, arguments, agent_id)
+            else:
+                data = core.call(repo, str(params.get("name", "")), arguments, agent_id)
             return _result(
                 req,
                 {
@@ -117,95 +118,20 @@ def handle_request(
             return _result(req, {method.split("/")[0]: []})
         if method in {"resources/read", "prompts/get"}:
             return _error_response(req, -32602, "Unavailable in core")
-    from .prompts import get_prompt, list_prompts
-    from .resources import list_resources, resource_content
-    from .tools import call_tool, error, tool_specs
-
-    if method == "tools/list":
-        return _result(req, {"tools": tool_specs(allowed_tools(profile))})
-    if method == "tools/call":
-        name = str(params.get("name") or "")
-        args = (
-            params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
-        )
-        args.setdefault("repo", repo)
-        if agent_id:
-            args.setdefault("agent_id", agent_id)
-        if adapter_id:
-            args.setdefault("adapter_id", adapter_id)
-        known = {tool["name"] for tool in tool_specs()}
-        if (
-            name == "aictx_transfer"
-            and Path(str(args["repo"])).resolve() != Path(repo).resolve()
-        ):
-            payload = error(
-                "invalid_request", "Use the configured worktree for transfers"
-            )
-        elif name not in known:
-            payload = call_tool(name, args)
-        elif name not in allowed_tools(profile):
-            payload = error(
-                "permission_denied",
-                f"Tool not allowed by {profile} profile",
-                {"tool": name, "profile": profile},
-            )
-        else:
-            payload = call_tool(name, args)
-        if name == "aictx_transfer":
-            return _result(
-                req,
-                {
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": json.dumps(
-                                payload, ensure_ascii=False, separators=(",", ":")
-                            ),
-                        }
-                    ],
-                    "isError": not payload.get("ok", False),
-                },
-            )
-        return _result(
-            req,
-            {
-                "content": [
-                    {"type": "text", "text": json.dumps(payload, ensure_ascii=False)}
-                ],
-                "structuredContent": payload,
-                "isError": not bool(payload.get("ok", False)),
-            },
-        )
-    if method == "resources/list":
-        return _result(req, {"resources": list_resources()})
-    if method == "resources/read":
-        try:
-            return _result(req, resource_content(str(params.get("uri") or ""), repo))
-        except KeyError:
-            return _error_response(req, -32602, "Unknown resource")
-    if method == "prompts/list":
-        return _result(req, {"prompts": list_prompts()})
-    if method == "prompts/get":
-        try:
-            return _result(req, get_prompt(str(params.get("name") or "")))
-        except KeyError:
-            return _error_response(req, -32602, "Unknown prompt")
     return _error_response(req, -32601, f"Method not found: {method}")
 
 
 def serve_stdio(
     *,
     repo: str = ".",
-    profile: str = DEFAULT_MCP_PROFILE,
+    profile: str = "core",
     agent_id: str = "",
-    adapter_id: str = "",
 ) -> int:
-    profile = normalize_mcp_profile(profile)
     while True:
         framed = True
         try:
             req, framed = _read_message(sys.stdin.buffer)
-        except Exception as exc:
+        except (ValueError, OverflowError) as exc:
             _write_message(
                 sys.stdout.buffer,
                 {
@@ -229,27 +155,18 @@ def serve_stdio(
                 headers=framed,
             )
             continue
-        response = handle_request(
-            req, repo=repo, profile=profile, agent_id=agent_id, adapter_id=adapter_id
-        )
+        response = handle_request(req, repo=repo, profile=profile, agent_id=agent_id)
         if response is not None and "id" in req:
             _write_message(sys.stdout.buffer, response, headers=framed)
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="aictx mcp-server")
+def register(sub):
+    parser = sub.add_parser("mcp-server", help="Serve local tools over stdio")
     parser.add_argument("--repo", default=".")
-    parser.add_argument(
-        "--profile",
-        choices=["core", "readonly", "standard", "full"],
-        default=DEFAULT_MCP_PROFILE,
-    )
+    parser.add_argument("--profile", choices=["core", "team"], default="core")
     parser.add_argument("--agent-id", default="")
-    parser.add_argument("--adapter-id", default="")
-    args = parser.parse_args(argv)
-    return serve_stdio(
-        repo=args.repo,
-        profile=args.profile,
-        agent_id=args.agent_id,
-        adapter_id=args.adapter_id,
+    parser.set_defaults(
+        func=lambda args: serve_stdio(
+            repo=args.repo, profile=args.profile, agent_id=args.agent_id
+        )
     )

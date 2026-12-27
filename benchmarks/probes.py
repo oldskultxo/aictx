@@ -14,7 +14,7 @@ out.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(root / "src"))
 with tempfile.TemporaryDirectory() as home:
     os.environ["HOME"] = home
-    from aictx.scaffold import init_repo_scaffold
+    from aictx.scaffold import init_transfer_scaffold
     from aictx.transfer import perform, run_check
 
     rows = []
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as home:
                 )
 
             git("init", "-q", "-b", "main")
-            init_repo_scaffold(repo, update_gitignore=True)
+            init_transfer_scaffold(repo, update_gitignore=True)
             (repo / "parser.py").write_text(
                 "from config import DEFAULT\ndef parse(value): return int(value or DEFAULT)\n"
             )

@@ -324,6 +324,25 @@ def brief(repo, task, full=False):
     return result
 
 
+def compact(result):
+    """Keep provenance available via normal resume, never omit a review warning."""
+    if "inferred" in result or "recovery" in result or "id" not in result:
+        return result
+    view = {
+        k: result[k]
+        for k in ("id", "revision", "status", "goal", "files", "reported", "omitted")
+        if k in result and result[k] != [] and result[k] != {}
+    }
+    if "check" in result["observed"]:
+        check = result["observed"]["check"]
+        view["observed"] = {
+            "check": {
+                k: check[k] for k in ("label", "exit_code", "stable") if k in check
+            }
+        }
+    return view
+
+
 def perform(
     repo,
     action,

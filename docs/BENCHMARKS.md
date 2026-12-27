@@ -1,37 +1,23 @@
 ---
-title: "Measuring task continuity"
-description: "Reproduce CLI traffic measurements and compare matched agent runs."
+title: "What AICTX measures"
+description: "Reproduce checks for coordination, transfer evidence and decision selection."
 ---
 
-# Measuring task continuity
+# What the tests establish
 
-Run `python benchmarks/continuity.py` from a checkout. It creates temporary repositories and homes, simulates a failed parser task, resumes it, then requests unrelated billing work. It checks recovery and isolation in both directions using Claude and Codex labels. It reports CLI stdout bytes, wall time including startup and managed AGENTS.md size. A failed invariant produces a nonzero exit.
+Run `make ci` in a clean checkout with Python 3.11+ and Git. The suite validates the CLI, MCP, generated integrations and installation from a wheel. To inspect one area, use the commands below after `make venv` and activation of .venv.
 
-This is a deterministic protocol exercise with variable timing and output sizes. Classic emits a broader contract. Transfer selects the task explicitly. The switch is a new task in transfer mode and a relevance query in classic mode. The script makes no model calls. Neither CLI bytes nor characters divided by four measure a provider's bill.
-
-## Core protocol results
-
-[Read the measured comparison, method and per-run CSV](https://github.com/oldskultxo/aictx/tree/main/benchmarks/results/core). In the AICTX fixture the median six-call CLI cycle went from 690 to 357 ms across ten matched pairs. The warm MCP cycle went from 30.54 to 28.57 ms. Saving a checkpoint took longer as the candidate also inspected dependencies. Both builds recovered the reported failure and isolated the unrelated task in every final run. Two additional integrity probes distinguish the builds.
-
-These measurements cover local calls with scripted inputs. Model completion, native memory comparisons and billing require separate trials.
-
-## Paired agent trials
-
-Use the same starting commit, prompt, model version, tool permissions and time limit for every trial. Isolate homes, caches, sessions and worktrees. Randomize run order. Use at least three seeds per task. Stop the first session at a fixed milestone. Measure from restart to the first correct edit, then run hidden acceptance tests. Count repeated failed approaches against a predeclared rubric. Include failures, retries and finalization in the totals.
-
-| Variant | Setup |
+| Command | Question |
 |---|---|
-| `native` | Provider memory enabled, no AICTX |
-| `markdown` | Same environment with maintained AGENTS.md, CURRENT_TASK.md, DECISIONS.md and PROGRESS.md |
-| `classic` | Same environment with classic AICTX instructions |
-| `transfer` | Same environment with an explicit transfer ID |
+| `python -m pytest -q tests/test_team.py` | Can eight processes claim one task twice? Can three MCP processes pass a decision along? |
+| `python -m pytest -q tests/test_core.py tests/test_transfer.py` | Does changed code retire evidence? Can competing writers overwrite a revision? |
+| `python -m pytest -q tests/test_decision_guard.py` | Does the Git diff select the linked regression? |
+| `python -m pytest -q tests/test_v8.py` | Do initialization and the default MCP profile preserve their boundaries? |
 
-Include interrupted work, unrelated switches, upstream edits and repeated validation failures in Python, Java, TypeScript and Ruby projects. For cross-provider tests record the complete ordered model pair in `model`. Use an isolated copy per variant. Record actual usage and cost from the provider, including cache discounts. Do not mix flat subscription limits and API dollars.
+During team development three races each produced a single successful claim and seven refusals. Three relays finished across separate stdio servers. Hook payloads and launch fixtures were simulated. See [team limitations](TEAM.md).
 
-Save one JSON object per line. This example illustrates the schema only.
+## Historical results
 
-```json
-{"repo":"sample@commit","task":"parser","model":"provider/model-version","seed":1,"variant":"native","input_tokens":1200,"output_tokens":180,"cost_usd":0.01,"resume_seconds":8.3,"repeated_errors":1,"passed":1}
-```
+[Protocol measurements](https://github.com/oldskultxo/aictx/tree/main/benchmarks/results/core) and [test selection experiments](https://github.com/oldskultxo/aictx/tree/main/benchmarks/results/decision-guard) describe earlier code and test counts. Use the recorded revisions when reproducing them. Their timings do not establish version 8 speedups.
 
-Run `python benchmarks/continuity.py --measurements trials.jsonl`. The aggregator requires all four variants per repository, task, model and seed. It reports arithmetic means and trial counts. Inspect individual paired deltas before drawing conclusions. Treat lower cost or faster recovery as a win only with comparable completion and review quality. No paid-agent results are bundled.
+For a model comparison run the same tasks on isolated copies, alternate order and include the cost of writing handoffs. Record completion, failed tests, elapsed time, token use and repeated errors. Compare against the same agents without AICTX. The local correctness checks cannot establish savings or live three-client interoperability.
