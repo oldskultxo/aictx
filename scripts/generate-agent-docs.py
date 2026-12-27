@@ -6,6 +6,7 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 GUIDES = {
+    "ASSIST": "Enable 8.1 hooks, discovery, visibility and local activity reports.",
     "DECISIONS": "Link Git paths to rationale and regression tests.",
     "TRANSFERS": "Resume a private task by ID and review changed inputs.",
     "TEAM": "Coordinate local agents across linked Git worktrees.",

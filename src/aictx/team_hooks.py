@@ -5,9 +5,9 @@ import os
 import re
 import sqlite3
 import sys
-import tempfile
 from pathlib import Path
 
+from .activity import record, settings
 from .team import execute, root_for
 
 CONFIG = {
@@ -15,7 +15,12 @@ CONFIG = {
     "claude": ".claude/settings.local.json",
     "copilot": ".github/hooks/aictx-team.json",
 }
-EVENTS = {"SessionStart": "start", "PreToolUse": "before", "PostToolUse": "after"}
+EVENTS = {
+    "SessionStart": "start",
+    "PreToolUse": "before",
+    "PostToolUse": "after",
+    "SessionEnd": "end",
+}
 EDITORS = {
     "edit",
     "write",
@@ -41,15 +46,23 @@ def entry(client, event):
             "powershell": command,
             "timeoutSec": 10,
         }
-    result = {"hooks": [{"type": "command", "command": command, "timeout": 10}]}
-    if event != "SessionStart":
+    result = {
+        "hooks": [
+            {
+                "type": "command",
+                "command": command,
+                "timeout": 2 if event == "SessionEnd" else 10,
+            }
+        ]
+    }
+    if event in ("PreToolUse", "PostToolUse"):
         result["matcher"] = (
             "^apply_patch$" if client == "codex" else "^(Edit|MultiEdit|Write)$"
         )
     return result
 
 
-def configured(repo, client):
+def configured(repo, client, *, require_end=False):
     path = repo / CONFIG[client]
     if path.resolve() != path or not path.is_file():
         return False
@@ -57,13 +70,15 @@ def configured(repo, client):
     if not isinstance(data, dict) or not isinstance(data.get("hooks"), dict):
         return False
     for event in EVENTS:
+        if event == "SessionEnd" and not require_end:
+            continue
         name = event[0].lower() + event[1:] if client == "copilot" else event
         if entry(client, event) not in data["hooks"].get(name, []):
             return False
     return True
 
 
-def configure(repo, client, remove):
+def configure(repo, client, remove, *, only=None, added=None):
     path = repo / CONFIG[client]
     if path.resolve() != path:
         raise ValueError("Refusing to overwrite a linked hook file")
@@ -80,6 +95,8 @@ def configure(repo, client, remove):
     hooks = data.setdefault("hooks", {})
     changed = False
     for event in EVENTS:
+        if only is not None and event not in only:
+            continue
         name = event[0].lower() + event[1:] if client == "copilot" else event
         item = entry(client, event)
         existing = hooks.get(name, [])
@@ -91,6 +108,8 @@ def configure(repo, client, remove):
                 del hooks[name]
             changed = True
         elif not remove and item not in existing:
+            if added is not None:
+                added.append(event)
             hooks[name] = [*existing, item]
             changed = True
     if not changed:
@@ -101,6 +120,8 @@ def configure(repo, client, remove):
     if remove and (not data or client == "copilot" and data == {"version": 1}):
         path.unlink()
     else:
+        import tempfile
+
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
             tmp = Path(f.name)
             f.write((json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode())
@@ -165,9 +186,7 @@ def hook(client, phase):
     transfer_id = (
         os.getenv("AICTX_TASK_ID") if not task and client == "claude" else None
     )
-    if not transfer_id and (
-        client != os.getenv("AICTX_TEAM_CLIENT") or not actor or not task
-    ):
+    if task and (client != os.getenv("AICTX_TEAM_CLIENT") or not actor):
         return None
     try:
         event = json.load(sys.stdin)
@@ -175,7 +194,21 @@ def hook(client, phase):
             raise TypeError("Invalid event")
         cwd = Path(event.get("cwd") or os.getcwd()).resolve()
         repo = root_for(cwd)
-        if transfer_id:
+        auto = not task and not transfer_id
+        config = settings(repo)
+        if auto and client not in config.get("clients", []):
+            return None
+        if phase == "end":
+            if not task and client in config.get("clients", []):
+                from .automatic import release
+
+                release(repo, client, event)
+            return None
+        if phase == "start":
+            record(repo, "hook_start_" + client)
+        if transfer_id and client in config.get("clients", []) and phase != "start":
+            auto = True
+        if transfer_id and not auto:
             from .transfer import observe, perform
 
             if phase == "start":
@@ -193,8 +226,13 @@ def hook(client, phase):
                 if phase == "after" and not event.get("error"):
                     observe(repo, transfer_id, name)
             return None
-        if str(repo) != os.environ.get("AICTX_TEAM_ROOT"):
+        if not auto and str(repo) != os.environ.get("AICTX_TEAM_ROOT"):
             raise ValueError("Wrong worktree")
+        if auto and phase == "start":
+            from .automatic import context
+
+            text = context(repo, client, event, phase, [], config["visibility"])
+            return response(client, phase, additionalContext=text) if text else None
         if phase == "start":
             data = execute(repo, "status", task_id=task)
             if data.get("owner") != actor or data["state"] != "active":
@@ -216,7 +254,24 @@ def hook(client, phase):
             and result.get("resultType") == "failure"
         ):
             return None
-        execute(repo, phase, task_id=task, agent_id=actor, files=files)
+        if auto:
+            from .automatic import context
+
+            try:
+                text = context(repo, client, event, phase, files, config["visibility"])
+                if transfer_id and phase == "after":
+                    from .transfer import observe
+
+                    for name in files:
+                        observe(repo, transfer_id, name)
+            except ValueError as exc:
+                if str(exc).startswith("Scope reserved"):
+                    record(repo, "reservation_conflicts")
+                raise
+            if text:
+                return response(client, phase, additionalContext=text)
+        else:
+            execute(repo, phase, task_id=task, agent_id=actor, files=files)
     except (OSError, ValueError, TypeError, RuntimeError, sqlite3.Error) as exc:
         if phase == "before":
             return response(

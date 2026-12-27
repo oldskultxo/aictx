@@ -267,6 +267,14 @@ def brief(repo, task, full=False):
         drift.append("unreviewed_edits")
     if changed or drift:
         if (
+            checked
+            and task["check"].get("stable")
+            and task["check"].get("exit_code") == 0
+        ):
+            from .activity import record
+
+            record(repo, "stale_pass_reads")
+        if (
             not changed
             and drift == ["incomplete_scope"]
             and task["reported"].get("failure")
@@ -330,7 +338,16 @@ def compact(result):
         return result
     view = {
         k: result[k]
-        for k in ("id", "revision", "status", "goal", "files", "reported", "omitted")
+        for k in (
+            "id",
+            "revision",
+            "status",
+            "goal",
+            "files",
+            "reported",
+            "omitted",
+            "notice",
+        )
         if k in result and result[k] != [] and result[k] != {}
     }
     if "check" in result["observed"]:
@@ -343,7 +360,27 @@ def compact(result):
     return view
 
 
-def perform(
+def perform(repo, action, **opts):
+    from .activity import notice, record
+
+    result = _perform(repo, action, **opts)
+    if action == "resume" and result.get("id"):
+        event = (
+            "transfer_review_reads"
+            if result.get("inferred")
+            or result.get("recovery")
+            or result.get("reason") == "review_required"
+            else "transfer_reads"
+        )
+        record(repo, event)
+        notice(repo, result, event, essential=event == "transfer_review_reads")
+    elif action in {"start", "checkpoint", "finish"}:
+        record(repo, "transfer_" + action)
+        notice(repo, result, "transfer_" + action, detail=action == "start")
+    return result
+
+
+def _perform(
     repo,
     action,
     *,
@@ -499,6 +536,15 @@ def perform(
 
 
 def run_check(repo, task_id, revision, agent, label, command):
+    from .activity import notice, record
+
+    result = _run_check(repo, task_id, revision, agent, label, command)
+    record(repo, "checks_completed")
+    notice(repo, result, "check_completed", detail=True)
+    return result
+
+
+def _run_check(repo, task_id, revision, agent, label, command):
     """CLI only. Never accept executable commands from a stored handoff or MCP."""
     key = identifier(task_id)
     label = clean(label, 100, True)

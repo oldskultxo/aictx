@@ -23,11 +23,12 @@ ARGS = {
         "minItems": 1,
         "maxItems": 16,
     },
+    "session": {"type": "string"},
     "reviewed": {"type": "boolean"},
     **{k: {"type": "string"} for k in ("task_id", "agent_id", "goal", "to", *FIELDS)},
 }
 TOOL = {
-    "description": "Local team queue. Add task_id, goal and files. Claim next or by ID. Status reads latest revision. Checkpoint, handoff (to, summary) or finish (summary) with owner agent_id and revision. Review drift manually.",
+    "description": "Local team queue. Add task_id, goal and files. Claim next or by ID. Include session from the startup hook to bind edits. Status reads latest revision. Checkpoint, handoff (to, summary) or finish (summary) with owner agent_id and revision. Review drift manually.",
     "inputSchema": {
         "type": "object",
         "properties": ARGS,
@@ -168,6 +169,7 @@ def register(sub):
         if name in ("handoff", "add"):
             p.add_argument("--to", required=name == "handoff")
         if name == "claim":
+            p.add_argument("--session")
             p.add_argument("--reviewed", action="store_true")
         if name not in ("add", "status"):
             p.add_argument(

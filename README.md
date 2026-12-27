@@ -13,6 +13,14 @@ Claude Code is changing how refunds round. Codex picks up a second task touching
 
 **Local CLI and MCP · Python 3.11+ · No runtime dependencies or model calls by AICTX**
 
+## New in 8.1 · development branch
+
+Install this checkout in a virtual environment with `python -m pip install .`. In a trusted Git project run `aictx setup`, review the generated files, then restart your clients and approve the integrations. The PyPI example below also works on 8.0.
+
+Now ask **“Continue the refund work Claude left”** or **“What did AICTX do this week?”** The agent can discover tasks and report local activity. Supported edits reserve files automatically. AICTX records fingerprints and leaves decisions and verified outcomes to explicit actions. Normal edits stay quiet in smart mode.
+
+[Setup, visibility and limits](docs/ASSIST.md) · `aictx diagnose` · `aictx activity --days 7`
+
 ## Try a collision
 
 Use a virtual environment and Git. [Upgrading from 7.x?](https://aictx.org/UPGRADE.html) Review the breaking changes first.

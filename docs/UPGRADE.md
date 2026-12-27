@@ -18,6 +18,8 @@ redirect_from:
 
 # Upgrade from 7.x
 
+Already on 8.0? The 8.1 checkout keeps your existing databases. [Setup](ASSIST.md) is optional. Recheck custom MCP entries before switching profiles. Restart clients after updating. Enable 8.1 in all participating worktrees together so older clients do not ignore short reservations.
+
 Version 8 removes the classic runtime, its Python middleware exports, the global installer, the RepoMap extra, generated wrappers and the readonly, standard and full MCP profiles. Scripts using top-level resume or finalize need a deliberate migration. There is no automatic conversion of classic Work State.
 
 1. Stop workers and MCP servers. Back up the entire private `.aictx/` directory, including SQLite sidecars, your global configuration and any customized agent instructions. Finish pending classic tasks with the previous version or summarize them manually.
