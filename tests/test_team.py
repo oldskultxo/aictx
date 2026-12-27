@@ -70,9 +70,9 @@ def test_worktrees(repo):
     add(repo, "B", "a.py")
     add(repo, "C", "new.py")
     assert execute(repo, "claim", agent_id="claude")["id"] == "A"
-    assert execute(linked, "claim", agent_id="copilot")["id"] == "C"
+    assert execute(linked, "claim", task_id="C", agent_id="copilot")["id"] == "C"
     with pytest.raises(ValueError, match="reserved"):
-        execute(linked, "claim", task_id="B", agent_id="codex")
+        execute(repo, "claim", task_id="B", agent_id="codex")
     with pytest.raises(ValueError, match="lease"):
         execute(linked, "checkpoint", task_id="A", agent_id="claude", revision=2)
     (repo / "b.py").write_text("value=2")

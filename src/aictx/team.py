@@ -8,7 +8,15 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 from .decisions_cli import load_cards, select
-from .transfer import FIELDS, clean, fingerprint, git, identifier, snapshot
+from .transfer import (
+    FIELDS,
+    clean,
+    evidence_path,
+    fingerprint,
+    git,
+    identifier,
+    snapshot,
+)
 
 LEASE = 1800
 
@@ -40,9 +48,28 @@ def board(repo):
         db.execute(
             "CREATE TABLE IF NOT EXISTS events(id TEXT,revision INTEGER,data TEXT,PRIMARY KEY(id,revision))"
         )
-        db.execute("""CREATE TABLE IF NOT EXISTS edits(
-            owner TEXT,path TEXT,digest TEXT,expires INTEGER,updated INTEGER,PRIMARY KEY(owner,path))""")
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS edits(
+            owner TEXT,path TEXT,digest TEXT,expires INTEGER,updated INTEGER,PRIMARY KEY(owner,path))"""
+        )
         db.execute("CREATE INDEX IF NOT EXISTS active_edits ON edits(expires)")
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL)"
+        )
+        columns = {r[1] for r in db.execute("PRAGMA table_info(edits)")}
+        for column in ("worktree", "branch", "pending", "changes"):
+            if column not in columns:
+                db.execute(
+                    f"ALTER TABLE edits ADD COLUMN {column} "
+                    + (
+                        "INTEGER DEFAULT 0"
+                        if column in ("pending", "changes")
+                        else "TEXT"
+                    )
+                )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS edit_scope ON edits(worktree,branch,updated)"
+        )
         yield db
 
 
@@ -59,7 +86,7 @@ def paths_for(repo, files):
             or any(ord(c) < 32 for c in name)
         ):
             raise ValueError("Use canonical relative file names")
-        fingerprint(repo, name)
+        evidence_path(repo, name)
     return sorted(set(files))
 
 
@@ -85,6 +112,11 @@ def summary(job, now):
         if job.get(k)
     }
     result["state"] = state(job, now)
+    snap = job.get("snapshot", {})
+    result["worktree"] = job.get("worktree", snap.get("worktree"))
+    result["branch"] = job.get("branch", snap.get("branch"))
+    result["agent"] = job.get("owner", job.get("author"))
+    result["updated"] = job.get("updated")
     return result
 
 
@@ -119,6 +151,45 @@ def branch_id(repo):
     if not ref:
         raise ValueError("Cannot determine current branch")
     return ref
+
+
+def local_snapshot(repo, branch, saved):
+    if saved.get("worktree") != str(repo):
+        return False
+    if branch.startswith("refs/heads/"):
+        return saved.get("branch") == branch.removeprefix("refs/heads/")
+    return saved.get("branch") == "(detached)" and saved.get("head") == branch
+
+
+def reservations(db, jobs, files, repo, now, session=None, skip=None):
+    """Physical collisions block. Other checkouts only signal integration risk."""
+    warnings = []
+
+    def inspect(owner, path, tree, branch, task=None):
+        if not tree or tree == str(repo):
+            return f"Scope reserved by {owner}" + (f" on {task}" if task else "")
+        if len(warnings) < 10:
+            warnings.append(dict(file=path, owner=owner, branch=branch, task=task))
+
+    for job in jobs:
+        if job["id"] == skip or job["state"] != "active":
+            continue
+        path = overlap(files, job["files"])
+        if path:
+            error = inspect(
+                job["owner"], path, job.get("worktree"), job.get("branch"), job["id"]
+            )
+            if error:
+                return error, []
+    for owner, name, tree, branch in db.execute(
+        "SELECT owner,path,worktree,branch FROM edits WHERE expires>?", (now,)
+    ):
+        path = overlap(files, [name])
+        if path and owner != session:
+            error = inspect(owner, path, tree, branch)
+            if error:
+                return error, []
+    return None, warnings
 
 
 def check_owner(repo, job, actor, now):
@@ -173,7 +244,10 @@ def execute(repo, action, **opts):
         record(repo, "team_drift_reads")
     if result.get("decisions"):
         record(repo, "decision_matches", len(result["decisions"]))
-    if result.get("review_required") or result.get("review_interruption"):
+    if result.get("integration_warnings"):
+        record(repo, "integration_warnings")
+        notice(repo, result, "integration_warnings", essential=True)
+    elif result.get("review_required") or result.get("review_interruption"):
         notice(repo, result, "review_required", essential=True)
     elif action in {"handoff", "checkpoint", "finish"} or (
         action == "claim" and result.get("reported")
@@ -254,9 +328,10 @@ def _execute(
         if action == "status" and key is None:
             return {
                 "reservations": [
-                    {"owner": o, "file": p, "expires": e}
-                    for o, p, e in db.execute(
-                        "SELECT owner,path,expires FROM edits WHERE expires>?", (now,)
+                    {"owner": o, "file": p, "expires": e, "worktree": w, "branch": b}
+                    for o, p, e, w, b in db.execute(
+                        "SELECT owner,path,expires,worktree,branch FROM edits WHERE expires>?",
+                        (now,),
                     )
                 ],
                 "tasks": [
@@ -290,6 +365,7 @@ def _execute(
                 raise ValueError("Review requires a specific task")
             if key and key not in jobs:
                 raise ValueError("Unknown task")
+            branch = branch_id(repo)
             for job in jobs.values():
                 if key and job["id"] != key:
                     continue
@@ -303,37 +379,20 @@ def _execute(
                             "Task unavailable or addressed to another agent"
                         )
                     continue
+                if (
+                    not key
+                    and job.get("snapshot")
+                    and not local_snapshot(repo, branch, job["snapshot"])
+                ):
+                    continue
                 if current == "expired" and not key:
                     continue
-                conflict = next(
-                    (
-                        other
-                        for other in jobs.values()
-                        if other["id"] != job["id"]
-                        and state(other, now) in {"active", "expired"}
-                        and overlap(job["files"], other["files"])
-                    ),
-                    None,
+                error, warnings = reservations(
+                    db, jobs.values(), job["files"], repo, now, session, job["id"]
                 )
-                if conflict:
+                if error:
                     if key:
-                        raise ValueError(
-                            f"Scope reserved by {conflict['owner']} on {conflict['id']}"
-                        )
-                    continue
-                blocked = next(
-                    (
-                        o
-                        for o, p in db.execute(
-                            "SELECT owner,path FROM edits WHERE expires>?", (now,)
-                        )
-                        if o != session and overlap(job["files"], [p])
-                    ),
-                    None,
-                )
-                if blocked:
-                    if key:
-                        raise ValueError(f"Scope reserved by {blocked}")
+                        raise ValueError(error)
                     continue
                 changed = drift(repo, job)
                 if revision is not None and revision != job["revision"]:
@@ -362,10 +421,13 @@ def _execute(
                     worktree=str(repo),
                     to=None,
                     until=now + LEASE,
-                    branch=branch_id(repo),
+                    branch=branch,
                 )
                 write(db, job, actor, action, now)
-                return view(repo, job, now)
+                result = view(repo, job, now)
+                if warnings:
+                    result["integration_warnings"] = warnings
+                return result
             return {"available": False}
 
         if key not in jobs:
@@ -405,7 +467,21 @@ def _execute(
             if set(names) - set(job["files"]):
                 raise ValueError("Edit outside reserved files")
             if action == "before":
-                return {"allowed": True}
+                others = [
+                    json.loads(r[0])
+                    for r in db.execute(
+                        "SELECT data FROM jobs WHERE state='active' AND id!=?", (key,)
+                    )
+                ]
+                error, warnings = reservations(
+                    db, others, names, repo, now, job.get("session")
+                )
+                if error:
+                    raise ValueError(error)
+                return {
+                    "allowed": True,
+                    **({"integration_warnings": warnings} if warnings else {}),
+                }
             edited = job.setdefault("edited", {})
             values = {p: fingerprint(repo, p) for p in names}
             if all(edited.get(p) == v for p, v in values.items()):

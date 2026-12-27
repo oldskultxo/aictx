@@ -1,25 +1,25 @@
 ---
-title: "AICTX 8.1 quickstart"
-description: "Install AICTX 8.1, verify a handoff without a model and enable a coding client."
+title: "AICTX 8.2 quickstart"
+description: "Install AICTX 8.2, verify a handoff without a model and enable a coding client."
 redirect_from:
   - /QUICK-START.html
   - /INSTALLATION.html
 ---
 
-# AICTX 8.1 quickstart
+# AICTX 8.2 quickstart
 
-Use Git and Python 3.11+ in a POSIX shell. Start in an empty directory. AICTX 8.1 adds setup and discovery. [Upgrading from 7.x?](UPGRADE.md)
+Use Git and Python 3.11+ in a POSIX shell. Start in an empty directory. See [three branches and two providers](WORKTREES.md) for a complete example. [Upgrading from 7.x?](UPGRADE.md)
 
 ## 1. Install in an isolated environment
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --upgrade "aictx>=8.1.1,<9"
+python -m pip install --upgrade "aictx>=8.2,<9"
 aictx --version
 ```
 
-Check for 8.1.1 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
+Check for 8.2.0 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
 
 ## 2. Verify a handoff without an AI account
 

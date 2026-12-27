@@ -3,6 +3,7 @@
   "files": [
     "src/aictx/activity.py",
     "src/aictx/assist.py",
+    "src/aictx/workspace.py",
     "src/aictx/automatic.py",
     "src/aictx/mcp/server.py",
     "src/aictx/setup.py",
@@ -11,6 +12,7 @@
     "src/aictx/transfer.py"
   ],
   "tests": [
-    "tests/test_assistant.py"
+    "tests/test_assistant.py",
+    "tests/test_workspace.py"
   ]
 }

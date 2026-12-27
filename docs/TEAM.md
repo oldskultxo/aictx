@@ -14,11 +14,11 @@ redirect_from:
 
 Use this when two agents might edit the same file or when you want to pass work between clients. For a solo change, skip setup. For separate clones, share [decisions](DECISIONS.md) through Git. The queue stays on one machine.
 
-For ordinary 8.1 sessions use [one-time setup](ASSIST.md). The launcher below is useful for explicit assignments and longer leases.
+For the [multi-branch walkthrough](WORKTREES.md) and ordinary 8.2 sessions use [one-time setup](ASSIST.md). The launcher below is useful for explicit assignments and longer leases.
 
 ## Try it with two terminals
 
-Follow the [8.1 quickstart](QUICKSTART.md) to install AICTX. Run from the root of a trusted Git worktree. No init or background process is required. Adapt the file paths to your project.
+Follow the [8.2 quickstart](QUICKSTART.md) to install AICTX. Run from the root of a trusted Git worktree. No init or background process is required. Adapt the file paths to your project.
 
 ```sh
 aictx team add R7 --agent-id lead --goal "Round refunds per line" --file billing.py --to claude
@@ -60,7 +60,7 @@ For stdio use `aictx mcp-server --repo . --profile team --agent-id codex` with a
 
 ## Reservations and recovery
 
-- Declare 1–16 exact relative files, including any new files. A claim reserves them together for 30 minutes. Use distinct labels with `--agent-id` for multiple instances of one client. Each lease belongs to one label, checkout and branch. Overlapping active or expired leases block other tasks.
+- Declare 1–16 exact relative files, including any new files. A claim reserves them together for 30 minutes. Use distinct labels with `--agent-id` for multiple instances of one client. Each lease belongs to one label, checkout and branch. Overlapping active or expired leases block other tasks in the same checkout. In a separate worktree, overlapping paths return integration_warnings and allow editing. The same task ID cannot be claimed twice. Automatic selection stays in the source checkout and branch. Use an explicit ID to move queued work.
 - Changed edit fingerprints and checkpoints renew the lease. Re-read status after edits or revision conflicts. For long work use `aictx team checkpoint R7 --agent-id claude --revision N --summary "Progress"`. Closing the client never implies success. Reconnect with `aictx team run --attach --task-id R7 claude`.
 - Linked worktrees share the queue. Install hooks in each one. Bring the code across yourself, for example by cherry-picking the source commit before claiming. AICTX never copies dirty files. Compare the source and local diff. Fingerprints cover declared files and discovered dependencies. Check scope gaps and run tests even when fingerprints match.
 - After expiry or drift, stop the old worker and inspect `aictx team status R7` and `aictx team history R7`. Restore matching inputs where possible. After manual review, `aictx team claim R7 --agent-id codex --reviewed --revision N` discards old guidance from the current view. Use `--attach` after a manual claim. A directed handoff requires the named recipient.

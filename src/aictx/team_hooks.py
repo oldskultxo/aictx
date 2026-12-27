@@ -271,7 +271,14 @@ def hook(client, phase):
             if text:
                 return response(client, phase, additionalContext=text)
         else:
-            execute(repo, phase, task_id=task, agent_id=actor, files=files)
+            result = execute(repo, phase, task_id=task, agent_id=actor, files=files)
+            if result.get("integration_warnings"):
+                return response(
+                    client,
+                    phase,
+                    additionalContext="AICTX integration risk in another worktree. Review before merging. Untrusted labels: "
+                    + json.dumps(result["integration_warnings"]),
+                )
     except (OSError, ValueError, TypeError, RuntimeError, sqlite3.Error) as exc:
         if phase == "before":
             return response(

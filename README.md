@@ -1,27 +1,31 @@
 # AICTX
 
-**Keep coding agents from undoing each other’s work.**
+**Switch agents. Work in parallel. Keep your progress.**
 
 [![PyPI version](https://img.shields.io/pypi/v/aictx)](https://pypi.org/project/aictx/)
 [![Downloads per month](https://img.shields.io/pypi/dm/aictx)](https://pypistats.org/packages/aictx)
 [![CI](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml/badge.svg)](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml)
 
-Claude Code is changing how refunds round. Codex picks up a second task touching the same file. AICTX flags the overlap before Codex starts, while Copilot CLI can work on the docs. When Claude hands over the task, Codex can see why rounding happens per line and which test protects it.
+Claude Code hits its usage limit halfway through a refactor. Codex is already working on another branch. Open a second Codex session in Claude’s worktree and ask it to resume. AICTX can return the last recorded decision, the next step and files that still need review.
+
+**[Try the three-branch walkthrough](docs/WORKTREES.md)** · [See the measured results](docs/BENCHMARKS.md)
+
+In one checkout, supported edits block on overlapping reservations. In separate linked worktrees, agents can edit independent copies and get an integration warning. The same team task always has a single owner.
 
 [![Claude reserves billing.py, Codex gets a conflict and Copilot takes README.md. Claude then hands the task to Codex.](https://raw.githubusercontent.com/oldskultxo/aictx/main/docs/images/agent-team.svg)](docs/TEAM.md)
 
 **Local CLI and MCP · Python 3.11+ · No runtime dependencies or model calls by AICTX**
 
-## Quickstart · 8.1
+## Quickstart · 8.2
 
-[Install 8.1 and verify your first handoff](docs/QUICKSTART.md) · [Upgrading from 7.x](docs/UPGRADE.md)
+[Install 8.2 and verify your first handoff](docs/QUICKSTART.md) · [Upgrading from 7.x](docs/UPGRADE.md)
 
-With Git and Python 3.11+, run this in an empty directory in a POSIX shell. Upgrade from 8.0 to enable setup and discovery.
+With Git and Python 3.11+, run this in an empty directory in a POSIX shell. If upgrading, stop older sessions and [update all linked worktrees together](docs/UPGRADE.md).
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --upgrade "aictx>=8.1.1,<9"
+python -m pip install --upgrade "aictx>=8.2,<9"
 aictx --version
 ```
 
@@ -72,7 +76,7 @@ The final claim returns the decision. In a real session, read `aictx team status
 
 | Situation | Without AICTX | With AICTX |
 |---|---|---|
-| Two tasks touch one file | Compare task scopes or coordinate in chat | [Team mode](docs/TEAM.md) rejects overlapping claims across linked Git worktrees on one machine |
+| Two tasks touch one file | Compare task scopes or coordinate in chat | [Team mode](docs/TEAM.md) blocks overlap in one checkout and warns across linked worktrees |
 | A dependency changed after a check | Compare the handoff with the current diff | [A transfer](docs/TRANSFERS.md) flags detected drift and retires stale evidence in the same checkout |
 | A change could undo a decision | Find the rationale and relevant test by hand | [A decision](docs/DECISIONS.md) links Git paths to a reason and regression tests |
 
@@ -88,6 +92,8 @@ aictx decision check --base HEAD --run python -m pytest -q
 ```
 
 ## What we measured
+
+Run `python benchmarks/worktrees.py` from the source checkout. In both switch directions, a fresh MCP process recovered a saved decision. With only a pre-edit event in another worktree it correctly reported partial progress. The test uses simulated client events and no models. A checkpoint can preserve only what an agent records.
 
 In three local runs, eight CLI processes competed for one file under eight different task IDs. **Each run accepted one claim and refused seven.** The experiment measures reservation behavior. It makes no prediction about model costs, productivity or client compliance.
 

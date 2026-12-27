@@ -99,6 +99,12 @@ def handle_request(
             if profile == "team" and params.get("name") == "aictx_team":
                 data = team_cli.call(repo, arguments, agent_id)
             elif profile == "team" and params.get("name") == "aictx_assist":
+                if arguments.get("action") == "share" and agent_id:
+                    if arguments.get("agent_id", agent_id) != agent_id:
+                        return _error_response(
+                            req, -32602, "Different configured agent"
+                        )
+                    arguments = dict(arguments, agent_id=agent_id)
                 data = assist.call(repo, arguments)
             else:
                 data = core.call(repo, str(params.get("name", "")), arguments, agent_id)

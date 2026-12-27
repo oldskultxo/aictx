@@ -5,21 +5,35 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from . import workspace
 from .activity import MODES, record, report, settings
 from .automatic import recent
 from .setup import setup, visibility
-from .team import board, execute, paths_for
+from .team import board, branch_id, local_snapshot, execute, paths_for
 from .team_hooks import CONFIG, configured
-from .transfer import clean, database, normalized_goal, perform
+from .transfer import clean, normalized_goal, perform
 
 TOOL = {
-    "description": "Discover unfinished tasks without an ID by sender, goal words or files. Ask before choosing ambiguous matches. Review observed edits separately. Get local activity counts, inspect setup or change visibility only on user request.",
+    "description": "Discover unfinished tasks without an ID by sender, goal words or files. Ask before choosing ambiguous matches. Review observed edits separately. Use overview for linked worktrees, recall with files for reusable findings. Only share a non-sensitive note with task_id, agent_id and supporting files on user request. Get local activity counts, inspect setup or change visibility only on user request.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,
         "required": ["action"],
         "properties": {
-            "action": {"enum": ["discover", "activity", "visibility", "diagnose"]},
+            "action": {
+                "enum": [
+                    "discover",
+                    "overview",
+                    "share",
+                    "recall",
+                    "activity",
+                    "visibility",
+                    "diagnose",
+                ]
+            },
+            "agent_id": {"type": "string"},
+            "task_id": {"type": "string"},
+            "note": {"type": "string", "maxLength": 360},
             "sender": {"type": "string"},
             "query": {"type": "string"},
             "files": {
@@ -36,17 +50,19 @@ TOOL = {
 
 
 def candidates(repo):
-    if (repo / ".aictx/transfers.sqlite3").exists():
-        with database(repo) as db:
-            for (raw,) in db.execute("SELECT data FROM transfers"):
-                row = json.loads(raw)
-                if row["status"] != "success" and row["snapshot"]["worktree"] == str(
-                    repo
-                ):
-                    yield "transfer", row, row["agent"], list(row["snapshot"]["files"])
+    branch = branch_id(repo)
+    for row in workspace.transfers(repo, branch):
+        yield "transfer", row, row["agent"], list(row["snapshot"]["files"])
     with board(repo) as db:
         for (raw,) in db.execute("SELECT data FROM jobs WHERE state!='done'"):
             row = json.loads(raw)
+            if row["state"] == "active" and (
+                row.get("worktree") != str(repo) or row.get("branch") != branch
+            ):
+                continue
+            snap = row.get("snapshot", {})
+            if row["state"] == "queued" and not local_snapshot(repo, branch, snap):
+                continue
             yield "team", row, row.get("author"), row["files"]
 
 
@@ -109,6 +125,13 @@ def discover(repo, sender=None, query=None, files=None):
         )
     if not words:
         result["observations"] = recent(repo, sender, files)
+        if not matches and result["observations"]:
+            result["outcome"] = "partial"
+            result["instruction"] = (
+                "Review the diff and current reservations. No confirmed task, intent or test result."
+            )
+    if files:
+        result.update(workspace.recall(repo, files=files))
     if matches:
         record(repo, "discovery_" + result["outcome"])
     return result
@@ -134,6 +157,10 @@ def call(repo, opts):
     opts = dict(opts)
     action = opts.pop("action", None)
     try:
+        if action in ("overview", "share", "recall"):
+            if set(opts) - {"task_id", "agent_id", "note", "files"}:
+                return {"error": "Invalid finding arguments"}
+            return getattr(workspace, action)(repo, **opts)
         if action == "activity":
             return report(repo, **opts)
         if action == "visibility":
@@ -159,9 +186,19 @@ def dispatch(args):
     opts.pop("func")
     repo = Path(opts.pop("repo")).resolve()
     action = opts.pop("command")
-    if action == "setup":
+    if action in ("setup", "release-session", "forget"):
         try:
-            result = setup(repo, **opts)
+            if action == "forget":
+                with board(repo) as db:
+                    result = {
+                        "removed": db.execute(
+                            "DELETE FROM findings WHERE id=?", (opts["finding_id"],)
+                        ).rowcount
+                    }
+            elif action == "release-session":
+                result = workspace.release_stopped(repo, **opts)
+            else:
+                result = setup(repo, **opts)
         except (ValueError, TypeError, RuntimeError, OSError, sqlite3.Error) as exc:
             result = {"error": str(exc)}
     else:
@@ -203,3 +240,18 @@ def register(sub):
     p.add_argument("--sender")
     p.add_argument("--query")
     p.add_argument("--file", action="append", dest="files")
+
+    command("overview", "Show open team tasks and recent sessions across worktrees")
+    p = command("share", "Publish a non-sensitive finding to linked worktrees")
+    p.add_argument("--task-id", required=True)
+    p.add_argument("--agent-id", required=True)
+    p.add_argument("--note", required=True)
+    p.add_argument("--file", action="append", dest="files", required=True)
+    p = command("recall", "Check findings against local inputs")
+    p.add_argument("--file", action="append", dest="files", required=True)
+    command("forget", "Delete one shared finding").add_argument("finding_id", type=int)
+    p = command(
+        "release-session", "Release automatic reservations after stopping a session"
+    )
+    p.add_argument("session")
+    p.add_argument("--reviewed", action="store_true", required=True)
