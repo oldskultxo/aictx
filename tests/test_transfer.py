@@ -5,14 +5,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from aictx.mcp.server import handle_request
-from aictx.scaffold import init_repo_scaffold
+from aictx.scaffold import init_transfer_scaffold
 from aictx.transfer import perform, run_check
 
 
 @pytest.fixture
 def repo(tmp_path):
-    init_repo_scaffold(tmp_path, update_gitignore=True)
+    init_transfer_scaffold(tmp_path, update_gitignore=True)
     (tmp_path / "parser.py").write_text("x = 0")
     return tmp_path
 
@@ -183,115 +182,6 @@ def test_symlink_and_redaction(repo):
     assert len(perform(repo, "resume", task_id="a", full=True)["files"]) == 16
 
 
-def test_mcp_stdio_and_permissions(repo):
-    def req(**kwargs):
-        return {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "tools/call",
-            "params": {"name": "aictx_transfer", "arguments": kwargs},
-        }
-
-    request = req(action="start", task_id="parse", goal="Fix parser", agent_id="claude")
-    assert handle_request(request, repo=str(repo), profile="readonly")["result"][
-        "isError"
-    ]
-    raw = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "aictx",
-            "mcp-server",
-            "--repo",
-            str(repo),
-            "--profile",
-            "standard",
-        ],
-        text=True,
-        input=json.dumps(request) + "\n",
-        capture_output=True,
-        check=True,
-    )
-    data = json.loads(raw.stdout)["result"]
-    assert not data["isError"] and "structuredContent" not in data
-    assert resume(repo)["agent"] == "claude"
-    for args in (
-        {"action": "check", "task_id": "parse"},
-        {"action": "list", "repo": str(repo.parent)},
-    ):
-        assert handle_request(req(**args), repo=str(repo), profile="full")["result"][
-            "isError"
-        ]
-
-
-def test_classic_unrelated_blocked_task(repo):
-    cli(repo, "resume", "--task", "Fix parser to accept empty strings", "--json")
-    cli(
-        repo,
-        "finalize",
-        "--task",
-        "Fix parser to accept empty strings",
-        "--status",
-        "failure",
-        "--summary",
-        "Parser fails",
-        "--files-edited",
-        "parser.py",
-        "--error",
-        "ValueError",
-        "--json",
-    )
-    data = cli(
-        repo, "resume", "--task", "Add VAT support to invoices in billing.py", "--json"
-    )
-    assert data["execution_contract"]["edit_scope"]["primary"] == []
-    assert data["capsule"]["first_action"]["path"] != "parser.py"
-
-
-def test_classic_summary_is_reported(repo):
-    cli(repo, "resume", "--task", "Fix parser", "--json")
-    cli(
-        repo,
-        "finalize",
-        "--status",
-        "success",
-        "--summary",
-        "Run test_parser",
-        "--json",
-    )
-    data = cli(repo, "resume", "--task", "Fix parser", "--json")
-    assert "Run test_parser" in data["capsule"]["reported"]
-    assert "Run test_parser" not in data["capsule"]["validated"]
-
-
-def test_init_switch_and_repair(tmp_path, monkeypatch):
-    from aictx.core_runtime import repair_repo_runtime_contract
-
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    work = tmp_path / "work"
-    work.mkdir()
-    (work / "AGENTS.md").write_text("Project rules\n")
-    for args, transfer in [
-        ([], True),
-        (["--workflow", "classic"], False),
-        ([], False),
-        (["--workflow", "transfer"], True),
-    ]:
-        subprocess.run(
-            [sys.executable, "-m", "aictx", "init", "--yes", "--no-register", *args],
-            cwd=work,
-            check=True,
-            capture_output=True,
-        )
-        repair_repo_runtime_contract(work)
-        for file in ("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"):
-            text = (work / file).read_text()
-            assert ("aictx transfer resume" in text) == transfer
-            if transfer:
-                assert len(text.encode()) < 950
-        assert (work / "AGENTS.md").read_text().startswith("Project rules")
-
-
 def test_revision_history_and_authorship(repo):
     start(repo)
     perform(
@@ -324,7 +214,7 @@ def test_revision_history_and_authorship(repo):
 
 
 def test_check_preserves_child_arguments_and_requires_separator():
-    from aictx.cli import build_parser
+    from aictx.entrypoint import build_parser
 
     parser = build_parser()
     args = ["transfer", "check", "parse", "--revision", "1", "--label", "syntax"]

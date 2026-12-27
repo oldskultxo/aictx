@@ -40,9 +40,9 @@ body:
       label: Area
       description: Which part of AICTX does this affect most?
       options:
-        - Runtime lifecycle
-        - Resume/finalize continuity
-        - RepoMap / structural context
+        - Local agent teams
+        - Task transfers
+        - Decision checks
         - CLI / install / init
         - Agent integrations
         - Documentation

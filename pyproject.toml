@@ -4,26 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aictx"
-version = "7.0.1"
-description = "Repo-local continuity runtime for coding agents"
+version = "8.0.0"
+description = "Link decisions to tests, transfer tasks and coordinate local coding agents"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
   { name = "Santi Santamaria" }
 ]
 license = "MIT"
-keywords = ["ai", "llm", "coding-agents", "continuity", "agent-memory", "repo-local", "developer-tools", "execution-memory", "codex", "claude"]
+keywords = ["ai", "llm", "coding-agents", "continuity", "handoffs", "repo-local", "developer-tools", "worktrees", "codex", "claude"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Development Status :: 4 - Beta"
 ]
 dependencies = []
-
-[project.optional-dependencies]
-repomap = [
-  "tree-sitter-language-pack>=0.13.0,<1.0.0"
-]
 
 [project.urls]
 Homepage = "https://aictx.org"
@@ -39,9 +34,6 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.package-data]
-"aictx" = ["templates/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

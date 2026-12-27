@@ -59,7 +59,7 @@ For stdio use `aictx mcp-server --repo . --profile team --agent-id codex` with a
 
 ## Hook coverage
 
-The installer merges commands into Codex `.codex/hooks.json`, Claude Code `.claude/settings.local.json` or Copilot CLI `.github/hooks/aictx-team.json`. Inspect the diff before committing project settings. Remove the integration per client with e.g. `aictx team hooks claude --remove`. Hooks stay idle outside a matching launcher environment.
+The installer merges commands into Codex `.codex/hooks.json`, Claude Code `.claude/settings.local.json` or Copilot CLI `.github/hooks/aictx-team.json`. Inspect the diff before committing project settings. Remove the integration per client with e.g. `aictx team hooks claude --remove`. Outside team sessions the hooks stay idle unless Claude Code has an explicit [transfer ID](TRANSFERS.md).
 
 Session start supplies context. Recognized edit events check the lease and paths before editing and record fingerprints afterwards. This covers Codex apply_patch, Claude Edit, MultiEdit and Write, and supported Copilot file tools. Shell commands, direct filesystem writes and clients that ignore events can bypass checks. Labels are cooperative identities. Use separate worktrees and normal review for isolation.
 

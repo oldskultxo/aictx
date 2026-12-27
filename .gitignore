@@ -7,28 +7,10 @@ __pycache__/
 dist/
 build/
 *.egg-info/
-.aictx_memory/
-.aictx_cost/
-.aictx_task_memory/
-.aictx_failure_memory/
-.aictx_memory_graph/
-.aictx_library/
+.aictx/
+.aictx_*/
 .context_metrics/
-CONTEXT_SAVINGS.md
-.aictx_global_metrics/
-boot/
-store/
-indexes/
-migration/
-logs/
-delta/
-compaction_report.json
-README.es.md
 .tmp/
 /.vscode
 .claude/
 CLAUDE.md
-# AICTX:START gitignore
-# mode: local-only
-.aictx/
-# AICTX:END gitignore

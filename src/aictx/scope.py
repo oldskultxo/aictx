@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-import json
 import os
 import re
 from functools import lru_cache
@@ -26,28 +25,6 @@ CONFIGS = {
     ".rb": ("Gemfile", "Gemfile.lock"),
     ".java": ("pom.xml", "build.gradle", "build.gradle.kts"),
 }
-
-
-def indexed(repo):
-    base = repo / ".aictx/repo_map"
-    index = base / "index.json"
-    try:
-        if index.resolve() != index or index.stat().st_size > 4_000_000:
-            return {}
-        config = base / "config.json"
-        if config.is_symlink() or not json.loads(config.read_bytes()).get("enabled"):
-            return {}
-        records = json.loads(index.read_bytes())["files"]
-        return {
-            r["path"]: [
-                i["module"]
-                for i in r.get("imports", [])
-                if isinstance(i.get("module"), str)
-            ]
-            for r in records
-        }
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return {}
 
 
 @lru_cache(maxsize=256)
@@ -162,7 +139,6 @@ def discover(repo, files, fingerprint, *, exhaustive):
 
     pending = deque((name, 0) for name in files)
     all_files = dict(files)
-    records = indexed(repo)
     issues = set()
     seen = set()
     while pending:
@@ -176,9 +152,7 @@ def discover(repo, files, fingerprint, *, exhaustive):
             if (repo / path).stat().st_size > MAX_SOURCE:
                 issues.add("large_source")
                 continue
-            modules = imports(repo / path, all_files[name]) + tuple(
-                records.get(name, ())
-            )
+            modules = imports(repo / path, all_files[name])
         except (OSError, SyntaxError, UnicodeError, RecursionError):
             issues.add("unreadable_source")
             continue
