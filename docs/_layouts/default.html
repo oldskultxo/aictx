@@ -1,52 +1,119 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-{% seo %}
-<style>
-:root{color-scheme:dark;--ink:#eef4fc;--soft:#b6c4d7;--mint:#68e0b2;--line:#28374a}
-*{box-sizing:border-box}
-body{margin:0;background:#0a101a;color:var(--soft);font:17px/1.65 system-ui,sans-serif}
-header,footer,main{width:min(94%,1060px);margin:auto}
-header,footer,nav{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap}
-header,footer{justify-content:space-between;padding:20px 0;font-size:.92rem}
-header{border-bottom:1px solid var(--line)}
-footer{border-top:1px solid var(--line);margin-top:60px}
-main{padding:42px 12px 12px;max-width:860px;overflow-wrap:anywhere}
-main.home{max-width:1060px}
-a{color:var(--mint);text-underline-offset:4px}
-nav a,.brand{text-decoration:none;color:var(--ink)}
-a:hover,nav a:hover{color:white;text-decoration:underline}
-.brand{font:bold 1.4rem monospace;letter-spacing:.08em}
-.brand span,.label{color:var(--mint);font:600 .85rem monospace;letter-spacing:.08em}
-h1,h2,h3,strong{color:var(--ink);line-height:1.16}
-h1{font-size:clamp(2rem,5vw,3.3rem);letter-spacing:-.04em}
-h2{margin-top:2em}
-.home h1{font-size:clamp(2.4rem,6.6vw,4.7rem);max-width:20ch;margin:.4em 0}
-.lead{max-width:62ch;font-size:1.2rem}
-code,pre{font: .93em/1.6 ui-monospace,monospace;color:#c5f6e1;background:#121e2d;border-radius:5px}
-pre{overflow:auto;padding:16px;border:1px solid var(--line)}
-table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}
-td,th{padding:12px;border:1px solid var(--line);text-align:left}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin:42px 0}
-.grid section{padding:24px;border:1px solid var(--line);border-radius:14px;background:#101b29}
-.grid h2{margin:0;font-size:1.36rem}
-@media(max-width:640px){header,footer{padding:16px 10px}nav{gap:8px 14px}main{padding-top:24px}body{font-size:16px}}
-.start{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap}
-.start code{padding:10px 14px;border:1px solid #335747}
-.fine,figcaption{font-size:.92rem;margin:10px 0}
-figure{margin:32px 0;text-align:center}
-img{max-width:100%;height:auto}
-.conflict code{color:#ffc16b}
-.home table{font-size:.94rem}
-@media(max-width:540px){.home table{font-size:.84rem}td,th{padding:7px}.home pre{font-size:.85rem}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  {% seo %}
+  <link rel="icon" href="/images/aictx-logo.png">
+  <link rel="stylesheet" href="/assets/css/docs.css">
 </head>
 <body>
-<header><a class="brand" href="/">AICTX <span>08</span></a>
-<nav aria-label="Guides"><a href="/QUICKSTART.html">Quickstart</a><a href="/ASSIST.html">Setup</a><a href="/DECISIONS.html">Decisions</a><a href="/TRANSFERS.html">Transfers</a><a href="/TEAM.html">Teams</a><a href="/MCP.html">MCP</a><a href="/UPGRADE.html">Upgrade</a></nav></header>
-<main class="{{ page.section }}">{{ content }}</main>
-<footer><span>AICTX · MIT · Python 3.11+</span><nav aria-label="Project"><a href="/BENCHMARKS.html">Measurements</a><a href="https://github.com/oldskultxo/aictx">GitHub</a><a href="/llms.txt">llms.txt</a><a href="/llms-full.txt">Full agent guide</a></nav></footer>
+  <header class="docs-header">
+    <div class="docs-header-inner">
+      <button
+        class="docs-menu-button"
+        type="button"
+        aria-label="Open documentation menu"
+        aria-controls="docs-sidebar"
+        aria-expanded="false"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <a class="docs-brand" href="/" aria-label="AICTX home">
+        <img src="/images/aictx-logo.png" alt="AICTX">
+      </a>
+
+      <nav class="docs-nav" aria-label="Documentation navigation">
+        <a href="/">Home</a>
+        <a href="/QUICKSTART.html"><span class="nav-label-full">Quickstart</span><span class="nav-label-short">Quick</span></a>
+        <a href="/ASSIST.html">Setup</a>
+        <a href="/WORKTREES.html"><span class="nav-label-full">Worktrees</span><span class="nav-label-short">Trees</span></a>
+        <a href="https://github.com/oldskultxo/aictx">GitHub</a>
+        <a href="https://pypi.org/project/aictx/">PyPI</a>
+        <a class="open-launch-badge" href="https://open-launch.com/projects/aictx" target="_blank" rel="noopener" title="Open-Launch Top 1 Daily Winner">
+          <span>Open Launch · #1</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="docs-shell">
+    <aside id="docs-sidebar" class="docs-sidebar" aria-label="Documentation sections">
+      <strong>Getting started</strong>
+      <a href="/QUICKSTART.html">Quickstart</a>
+      <a href="/ASSIST.html">Agent setup</a>
+      <a href="/UPGRADE.html">Upgrade</a>
+      <strong>Workflows</strong>
+      <a href="/WORKTREES.html">Parallel worktrees</a>
+      <a href="/TRANSFERS.html">Task transfers</a>
+      <a href="/TEAM.html">Team coordination</a>
+      <a href="/DECISIONS.html">Decisions and tests</a>
+      <strong>Reference</strong>
+      <a href="/MCP.html">MCP tools</a>
+      <a href="/BENCHMARKS.html">Measurements</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/llms-full.txt">Full agent guide</a>
+    </aside>
+    <div class="docs-menu-overlay" data-docs-menu-close></div>
+
+    <article class="docs-content">
+      {{ content }}
+    </article>
+  </main>
+
+  <footer class="docs-footer">
+    <p>
+      AICTX · MIT · Python 3.11+
+    </p>
+    <p>
+      <a href="https://aictx.org/">Official website</a>
+      ·
+      <a href="https://github.com/oldskultxo/aictx">GitHub</a>
+      ·
+      <a href="https://pypi.org/project/aictx/">PyPI</a>
+    </p>
+  </footer>
+
+  <script>
+    (function () {
+      var button = document.querySelector('.docs-menu-button');
+      var overlay = document.querySelector('.docs-menu-overlay');
+      var sidebar = document.querySelector('.docs-sidebar');
+
+      if (!button || !sidebar) return;
+
+      function setOpen(open) {
+        document.body.classList.toggle('docs-menu-open', open);
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        button.setAttribute('aria-label', open ? 'Close documentation menu' : 'Open documentation menu');
+      }
+
+      button.addEventListener('click', function () {
+        setOpen(!document.body.classList.contains('docs-menu-open'));
+      });
+
+      if (overlay) {
+        overlay.addEventListener('click', function () {
+          setOpen(false);
+        });
+      }
+
+      sidebar.addEventListener('click', function (event) {
+        if (event.target && event.target.tagName === 'A') {
+          setOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          setOpen(false);
+        }
+      });
+    }());
+  </script>
 </body>
 </html>
