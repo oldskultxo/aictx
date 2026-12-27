@@ -1,0 +1,3 @@
+from,to,checkpoint,missing_post_edit,shared_note,changed_inputs
+claude,codex,found,partial,matching_inputs,review_required
+codex,claude,found,partial,matching_inputs,review_required

@@ -1,5 +1,5 @@
 {
-  "why": "Linked worktrees share exclusive file reservations. Require review after interruption or input drift and never treat a handoff as verified.",
+  "why": "Block same-checkout overlap, warn across worktrees and keep task ownership exclusive. Require review after interruption or input drift and never treat a handoff as verified.",
   "files": [
     "src/aictx/mcp/server.py",
     "src/aictx/team.py",

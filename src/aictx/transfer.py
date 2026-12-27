@@ -110,7 +110,7 @@ def git(repo, *args):
     return p.stdout.decode(errors="replace").rstrip("\n") if p.returncode == 0 else None
 
 
-def fingerprint(repo, name):
+def evidence_path(repo, name):
     path = repo / name
     if Path(name).is_absolute() or ".." in Path(name).parts:
         raise ValueError("Expected repository-relative files")
@@ -120,10 +120,15 @@ def fingerprint(repo, name):
         or path.resolve() != path
     ):
         raise ValueError("Expected ordinary project files without symlinks")
+    if path.exists() and not path.is_file():
+        raise ValueError("Evidence paths must be regular files")
+    return path
+
+
+def fingerprint(repo, name):
+    path = evidence_path(repo, name)
     if not path.exists():
         return "missing"
-    if not path.is_file():
-        raise ValueError("Evidence paths must be regular files")
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
@@ -169,6 +174,12 @@ def snapshot(repo, paths, *, exhaustive=False, recorded=None):
         "gaps": gaps,
         "dirty": dirty[:4],
     }
+
+
+def same_checkout(saved, current):
+    if any(saved[k] != current[k] for k in ("worktree", "branch")):
+        return False
+    return saved["branch"] != "(detached)" or saved["head"] == current["head"]
 
 
 def compare(repo, previous, current):
@@ -416,10 +427,11 @@ def _perform(
         if action == "resume" and not task_id:
             query = normalized_goal(clean(goal, 240, True))
             matches = []
+            current = snapshot(repo, [])
             for candidate in matching_tasks(db, query):
-                if candidate["status"] == "success" or candidate["snapshot"][
-                    "worktree"
-                ] != str(repo):
+                if candidate["status"] == "success" or not same_checkout(
+                    candidate["snapshot"], current
+                ):
                     continue
                 matches.append(candidate)
                 if len(matches) == 2:
@@ -515,6 +527,10 @@ def _perform(
         ):
             raise ValueError("Expected up to 16 paths of at most 240 characters")
         snap = snapshot(repo, files, exhaustive=bool(task.get("check")))
+        if "snapshot" in task and not same_checkout(task["snapshot"], snap):
+            raise ValueError(
+                "Different worktree or branch. Resume in the original checkout."
+            )
         if "snapshot" not in task or invalid(repo, task["snapshot"], snap):
             # Never reattach old claims or a check to a different source tree.
             task.pop("check", None)

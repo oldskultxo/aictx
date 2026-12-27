@@ -5,9 +5,9 @@ description: "Configure local hooks, discover unfinished work, tune notices and 
 
 # Use AICTX in a normal agent session
 
-## Enable 8.1 once per trusted checkout
+## Enable 8.2 once per trusted checkout
 
-Start with the [8.1 quickstart](QUICKSTART.md). Confirm `aictx --version` prints 8.1.1 or later and make sure the clients can find the same executable on PATH. At the root of your project run:
+Start with the [8.2 quickstart](QUICKSTART.md). Confirm `aictx --version` prints 8.2.0 and make sure the clients can find the same executable on PATH. At the root of your project run:
 
 ```sh
 aictx setup
@@ -52,13 +52,13 @@ aictx visibility smart
 aictx activity --days 7
 ```
 
-Discovery searches open transfers in this checkout and unfinished tasks on the shared board. It compares the last reporting agent, exact goal words (case-insensitive) and any supplied file. Agent labels must be supplied when recording work. A unique match is checked for drift. Multiple matches return up to ten candidates. No match implies no handoff. Discovery never claims a job. For a known ID use [transfer resume](TRANSFERS.md) or [team status](TEAM.md).
+Discovery searches local transfers and team work for this checkout and branch. Use [overview](WORKTREES.md) to locate other worktrees and explicit team IDs. It compares the last reporting agent, exact goal words (case-insensitive) and any supplied file. Agent labels must be supplied when recording work. A unique match is checked for drift. Multiple matches return up to ten candidates. No match implies no handoff. Discovery never claims a job. For a known ID use [transfer resume](TRANSFERS.md) or [team status](TEAM.md).
 
-Without goal words, discovery also returns up to ten recent file observations, filtered from the latest 100. These are leads for reviewing a diff. The recorded file content may come from a different linked worktree. Matching hashes tell you nothing about intent, ownership today or test outcomes.
+Without goal words, discovery also returns up to ten recent file observations, filtered from the latest 100. These are leads for reviewing a diff. Observations are filtered to the current branch and worktree. A pending observation may only be an attempted edit. If only observations match, the outcome is partial. Matching hashes tell you nothing about intent, ownership today or test outcomes.
 
 ## During edits
 
-Ordinary sessions need no launcher after setup. Supported pre-edit events reserve all requested files together for five minutes on the local Git board. Other sessions, including a second instance of the same client, must wait or choose another file. SessionEnd releases these short reservations. A crash leaves them to expire. An observed edit records a path, fingerprint, time and pseudonymous owner. Only new fingerprints count as observations. Older records age out of discovery after 30 days and are pruned on edit activity.
+Ordinary sessions need no launcher after setup. Supported pre-edit events reserve all requested files together for five minutes on the local Git board. Other sessions in the same checkout must wait or choose another file. In another linked worktree, overlapping paths produce a warning and editing can continue. SessionEnd releases these short reservations. A crash leaves them to expire. An observed edit records a path, fingerprint, time and pseudonymous owner. Only new fingerprints count as observations. Older records age out of discovery after 30 days and are pruned on edit activity.
 
 Explicit [team tasks](TEAM.md) keep their own 30-minute lease and reviewed recovery rules. If there is unfinished team work at startup, the hook supplies a session label. The agent can pass it to `aictx team claim ID --agent-id NAME --session LABEL` or the equivalent MCP call to bind the session to that scope. Closing the session never finishes the task. Without a startup label use `aictx team run` or its attach option. A missing session identifier blocks automatic reservations on recognized edits. For long-running work use explicit tasks.
 
@@ -76,6 +76,7 @@ The checkout journal in `.aictx/activity.sqlite3` stores timestamps, event names
 
 | Metric | What counts |
 |---|---|
+| integration_warnings | Overlaps reported across worktrees. Repeated events count again. |
 | reservation_conflicts | Explicit conflicts and denied overlapping automatic reservations. Retries count separately. |
 | decision_matches | Matching records returned by lookups or selected for hook context. Repeated matches can count again. |
 | file_observations | New post-edit fingerprints for automatic reservations. The first observed fingerprint counts even if contents were unchanged. |

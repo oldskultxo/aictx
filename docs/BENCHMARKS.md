@@ -1,9 +1,26 @@
 ---
-title: "AICTX 8.1 measurements"
+title: "AICTX measurements"
 description: "Reproduce local handoff checks, file contention, hook latency and targeted regression tests."
 ---
 
-# AICTX 8.1 measurements
+# AICTX measurements
+
+## 8.2 preview · Three branches and two provider switches
+
+Run `python benchmarks/worktrees.py` from the [preview checkout](QUICKSTART.md). The fixture creates two linked worktrees, edits the same path under active reservations, interrupts one edit and opens a third branch. A fresh stdio MCP server handles each tool call. All assertions must pass before a row is printed.
+
+| Switch | Saved task | Missing post-edit event | Third branch with matching inputs | Changed inputs |
+|---|---|---|---|---|
+| Claude → Codex | found | partial | hint returned | review_required |
+| Codex → Claude | found | partial | hint returned | review_required |
+
+Each direction also checks same-checkout denial, cross-worktree warnings, isolation of dirty files, reviewed release and a revision update by the recipient. The first worker saved a checkpoint before interruption. The second left only a pre-edit event. These are deterministic protocol cases with simulated client events. They do not measure quota detection, agent compliance or productivity.
+
+In a separate ten-round synthetic hook run on Linux with CPython 3.12, median process time was 75.7 ms before and 75.5 ms after an edit. All ten competing edits were denied. Hardware load and process startup affect timings. Do not infer a speedup from comparisons with older runs.
+
+[Switch results](https://github.com/oldskultxo/aictx/blob/feat/8.2/benchmarks/results/worktrees.csv) · [Hook samples](https://github.com/oldskultxo/aictx/blob/feat/8.2/benchmarks/results/assistant.csv) · [Walkthrough](WORKTREES.md)
+
+## 8.1 baseline
 
 **The clearest benefit is catching a conflicting claim or an outdated handoff.** If you already know which tests to run, direct pytest was faster in this sample. For a self-contained task with one agent, skipping setup can make sense.
 

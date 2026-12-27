@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 366" width="760" height="366" role="img" aria-labelledby="title desc">
   <title id="title">Three agents, two files, one conflict</title>
-  <desc id="desc">Claude Code holds billing.py. AICTX declines a second claim by Codex. Copilot CLI takes README.md. Claude then hands the billing task to Codex for review.</desc>
+  <desc id="desc">In a single worktree Claude Code holds billing.py. AICTX declines a second claim by Codex. Copilot CLI takes README.md. Claude then hands the billing task to Codex for review.</desc>
   <rect width="760" height="366" rx="20" fill="#0d1726"/>
   <g font-family="DejaVu Sans, sans-serif" fill="#eef5ff" font-size="21">
     <g fill="#a5bbd6" font-size="15" font-weight="bold" letter-spacing="2">
-      <text x="32" y="40">CLIENT</text><text x="260" y="40">FILE</text><text x="512" y="40">AICTX TEAM</text>
+      <text x="32" y="40">CLIENT</text><text x="260" y="40">FILE</text><text x="512" y="40">ONE CHECKOUT</text>
     </g>
     <path d="M32 57H728 M32 121H728 M32 185H728 M32 249H728" stroke="#304058"/>
     <text x="32" y="97">Claude Code</text><text x="32" y="161">Codex</text><text x="32" y="225">Copilot CLI</text>

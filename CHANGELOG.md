@@ -1,5 +1,12 @@
 # Changelog
 
+## 8.2.0 (unreleased)
+
+- Scope discovery and automatic recovery to a branch and checkout. Mark interrupted edits as pending and request milestone checkpoints.
+- Block overlapping writes in the same checkout, warn across worktrees, and keep team task IDs exclusive.
+- Inspect linked work with overview. Share and recall opt-in findings after comparing local inputs. See [the three-branch walkthrough](docs/WORKTREES.md).
+- Add a two-way protocol experiment. No live model or token claims.
+
 ## 8.1.1
 
 - Keep new integrations local by default using Git info/exclude. Report skipped existing files. Use `setup --shared` to merge and share settings.

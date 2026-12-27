@@ -311,7 +311,11 @@ def test_worktree_auto_ownership(repo, monkeypatch):
     setup(other, ["codex"])
     assert not fire(monkeypatch, repo, "codex", "one", "before")
     assert (
-        fire(monkeypatch, other, "codex", "one", "before")["permissionDecision"]
+        "integration risk"
+        in fire(monkeypatch, other, "codex", "one", "before")["additionalContext"]
+    )
+    assert (
+        fire(monkeypatch, other, "codex", "two", "before")["permissionDecision"]
         == "deny"
     )
     assert not fire(monkeypatch, other, "codex", "one", "before", "b.py")
