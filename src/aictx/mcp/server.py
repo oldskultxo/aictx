@@ -87,9 +87,9 @@ def handle_request(
     if profile in {"core", "team"}:
         specs = core.TOOLS
         if profile == "team":
-            from .. import team_cli
+            from .. import assist, team_cli
 
-            specs = {**specs, "aictx_team": team_cli.TOOL}
+            specs = {**specs, "aictx_team": team_cli.TOOL, "aictx_assist": assist.TOOL}
         if method == "tools/list":
             return _result(req, {"tools": [{"name": k, **v} for k, v in specs.items()]})
         if method == "tools/call":
@@ -98,6 +98,8 @@ def handle_request(
                 return _error_response(req, -32602, "Invalid arguments")
             if profile == "team" and params.get("name") == "aictx_team":
                 data = team_cli.call(repo, arguments, agent_id)
+            elif profile == "team" and params.get("name") == "aictx_assist":
+                data = assist.call(repo, arguments)
             else:
                 data = core.call(repo, str(params.get("name", "")), arguments, agent_id)
             return _result(

@@ -1,6 +1,7 @@
 """Cooperative task ownership across linked local Git worktrees."""
 
 import json
+import re
 import sqlite3
 import time
 from contextlib import closing, contextmanager
@@ -39,6 +40,9 @@ def board(repo):
         db.execute(
             "CREATE TABLE IF NOT EXISTS events(id TEXT,revision INTEGER,data TEXT,PRIMARY KEY(id,revision))"
         )
+        db.execute("""CREATE TABLE IF NOT EXISTS edits(
+            owner TEXT,path TEXT,digest TEXT,expires INTEGER,updated INTEGER,PRIMARY KEY(owner,path))""")
+        db.execute("CREATE INDEX IF NOT EXISTS active_edits ON edits(expires)")
         yield db
 
 
@@ -154,7 +158,33 @@ def view(repo, job, now):
     return out
 
 
-def execute(
+def execute(repo, action, **opts):
+    from .activity import notice, record
+
+    try:
+        result = _execute(repo, action, **opts)
+    except ValueError as exc:
+        if str(exc).startswith("Scope reserved"):
+            record(repo, "reservation_conflicts")
+        raise
+    if action in {"add", "claim", "checkpoint", "handoff", "finish"} and "id" in result:
+        record(repo, "team_" + action)
+    if result.get("review_required"):
+        record(repo, "team_drift_reads")
+    if result.get("decisions"):
+        record(repo, "decision_matches", len(result["decisions"]))
+    if result.get("review_required") or result.get("review_interruption"):
+        notice(repo, result, "review_required", essential=True)
+    elif action in {"handoff", "checkpoint", "finish"} or (
+        action == "claim" and result.get("reported")
+    ):
+        notice(repo, result, "team_" + action)
+    elif action not in {"before", "after"}:
+        notice(repo, result, "team_" + action, detail=True)
+    return result
+
+
+def _execute(
     repo,
     action,
     *,
@@ -165,6 +195,7 @@ def execute(
     goal=None,
     to=None,
     reviewed=False,
+    session=None,
     **fields,
 ):
     repo = Path(repo).resolve()
@@ -180,6 +211,12 @@ def execute(
         "after",
     }:
         raise ValueError("Unknown team action")
+    if session is not None and (
+        action != "claim"
+        or not isinstance(session, str)
+        or not re.fullmatch(r"(codex|claude|copilot)-[a-f0-9]{16}", session)
+    ):
+        raise ValueError("Invalid claim session")
     if action in ("add", "status") and revision is not None:
         raise ValueError("Unexpected revision")
     if type(reviewed) is not bool or reviewed and action != "claim":
@@ -216,9 +253,15 @@ def execute(
         jobs = {k: json.loads(data) for k, data in rows}
         if action == "status" and key is None:
             return {
+                "reservations": [
+                    {"owner": o, "file": p, "expires": e}
+                    for o, p, e in db.execute(
+                        "SELECT owner,path,expires FROM edits WHERE expires>?", (now,)
+                    )
+                ],
                 "tasks": [
                     summary(j, now) for j in jobs.values() if j["state"] != "done"
-                ]
+                ],
             }
         if action == "add":
             if not key or key in jobs:
@@ -236,6 +279,13 @@ def execute(
             return write(db, job, actor, action, now)
 
         if action == "claim":
+            if session and any(
+                j.get("session") == session
+                and j["state"] == "active"
+                and j["id"] != key
+                for j in jobs.values()
+            ):
+                raise ValueError("Session already assigned")
             if key is None and (reviewed or revision is not None):
                 raise ValueError("Review requires a specific task")
             if key and key not in jobs:
@@ -271,6 +321,20 @@ def execute(
                             f"Scope reserved by {conflict['owner']} on {conflict['id']}"
                         )
                     continue
+                blocked = next(
+                    (
+                        o
+                        for o, p in db.execute(
+                            "SELECT owner,path FROM edits WHERE expires>?", (now,)
+                        )
+                        if o != session and overlap(job["files"], [p])
+                    ),
+                    None,
+                )
+                if blocked:
+                    if key:
+                        raise ValueError(f"Scope reserved by {blocked}")
+                    continue
                 changed = drift(repo, job)
                 if revision is not None and revision != job["revision"]:
                     raise ValueError("Revision conflict")
@@ -286,7 +350,13 @@ def execute(
                     job["reported"] = {}
                     job["recovered"] = True
                 paths_for(repo, job["files"])
+                if session:
+                    db.executemany(
+                        "UPDATE edits SET expires=0 WHERE owner=? AND path=?",
+                        [(session, p) for p in job["files"]],
+                    )
                 job.update(
+                    session=session,
                     state="active",
                     owner=actor,
                     worktree=str(repo),
@@ -356,7 +426,7 @@ def execute(
         if action == "checkpoint":
             job["until"] = now + LEASE
         else:
-            for field in ("until", "owner", "worktree"):
+            for field in ("until", "owner", "worktree", "session"):
                 job.pop(field, None)
         job.pop("edited", None)
         job.pop("recovered", None)

@@ -1,43 +1,62 @@
 ---
-title: "What AICTX measures"
-description: "Reproduce checks for coordination, transfer evidence and decision selection."
+title: "AICTX 8.1 measurements"
+description: "Reproduce local handoff checks, file contention, hook latency and targeted regression tests."
 ---
 
-# What the tests establish
+# AICTX 8.1 measurements
 
-## Eight tasks competing for one file
+**The clearest benefit is catching a conflicting claim or an outdated handoff.** If you already know which tests to run, direct pytest was faster in this sample. For a self-contained task with one agent, skipping setup can make sense.
 
-Run from the root of an AICTX checkout with Python 3.11+ and Git. The script runs the checkout code in temporary repositories. It needs no credentials.
+Measured on 27 December 2026 on Linux with CPython 3.12.16 using [8.1 source 895ed95](https://github.com/oldskultxo/aictx/commit/895ed95286eda8b11738814bb736608291cdf84b). [Raw CSVs](https://github.com/oldskultxo/aictx/tree/v8.1.0/benchmarks/results) · [Scripts](https://github.com/oldskultxo/aictx/tree/v8.1.0/benchmarks)
+
+## What survives a session switch?
+
+One disposable Git project, five successive states. Each write and lookup uses a fresh team MCP process over stdio. The writer and reader use Claude and Codex labels. The reader filters by sender without knowing a task ID.
+
+| State | Discovery | Decision returned | Passing check returned |
+|---|---|---|---|
+| Empty project | none | No | No |
+| R7 saved | found | Yes | No |
+| CLI assertion passed | found | Yes | Yes |
+| Imported rates.py changed | review_required | No | No |
+| Second open task from the same sender | ambiguous | No | No |
+
+The assertion reads a rate through billing.py. Only billing.py is declared on the task. Changing the imported module invalidated the result. A plain handoff can also carry a decision. This probe tests automatic withdrawal for one detectable dependency. It says nothing about dynamic imports or whether a model follows the warning.
+
+## Can two processes take the same file?
+
+In three fresh repositories, eight CLI processes each requested billing.py under different task IDs. Each round accepted **one claim** and returned **seven conflicts** naming the winner. This covers cooperating local processes. Shell writes and clients that ignore hooks can still edit the file.
+
+## How much does a quiet edit cost?
+
+Ten rounds replayed synthetic Claude Write and Codex apply_patch events through 50 fresh CLI processes. All ten competing pre-edit requests returned a denial. The 40 routine events wrote zero stdout bytes. Median elapsed time including startup was **87.7 ms before** and **105.5 ms after** the edit. These are separate medians. Client startup, model inference and network time are excluded. Smart visibility still costs time.
+
+## Does targeted testing catch a regression?
+
+The fixture disables the static dependency branch in scope.py, then restores it with a whitespace change to keep the file in the diff. The manual baseline runs the two known test files directly. AICTX reads the checked-in decision and selects those files from the diff. Both methods include process startup. Neither includes the cost of maintaining the mapping.
+
+| Method | Tests | Broken code | Restored code |
+|---|---:|---:|---:|
+| Direct pytest, known files | 24 | 2 failed · 4.50 s | 24 passed · 5.35 s |
+| AICTX decision check | 24 | 2 failed · 4.67 s | 24 passed · 5.70 s |
+| Full pytest | 75 | 2 failed · 13.71 s | 75 passed · 21.25 s |
+
+Targeted times are medians of three executions per state. Full suite times are single observations. Order was shuffled with a fixed seed. All methods caught the two failures in this fixture. AICTX adds selection overhead and spares the user from remembering the mapping. A missing link can hide a regression. Keep full CI.
+
+## Reproduce
+
+Activate the environment from the [quickstart](QUICKSTART.md) and run these commands in an empty directory. The final script archives the measured commit, so keep its Git history available. Omit the hash to evaluate HEAD with its current test count. Each script prints CSV to stdout.
 
 ```sh
+git clone --branch v8.1.0 https://github.com/oldskultxo/aictx.git
+cd aictx
+python -m pip install pytest==9.2.0
+python benchmarks/handoffs.py
 python benchmarks/reservations.py
+python benchmarks/assistant.py
+python benchmarks/decision_guard.py 895ed95286eda8b11738814bb736608291cdf84b
 ```
 
-| Round | Independent task IDs | Accepted | Refused for overlap |
-|---|---:|---:|---:|
-| 1 | 8 | 1 | 7 |
-| 2 | 8 | 1 | 7 |
-| 3 | 8 | 1 | 7 |
+## What remains unmeasured
 
-[Raw CSV](https://github.com/oldskultxo/aictx/blob/main/benchmarks/results/reservations.csv) · [Experiment source](https://github.com/oldskultxo/aictx/blob/main/benchmarks/reservations.py)
-
-Each process tries to claim its own task on billing.py. The experiment checks that every rejection names the winning owner and task. Any other error fails the run. These results cover the local reservation check on AICTX 8.0.0 (Linux, Python 3.12). They do not measure throughput, token savings or conflict rates in real teams.
-
-## Additional checks
-
-Run `make ci` in a clean checkout with Python 3.11+ and Git. The suite validates the CLI, MCP, generated integrations and installation from a wheel. To inspect one area, use the commands below after `make venv` and activation of .venv.
-
-| Command | Question |
-|---|---|
-| `python -m pytest -q tests/test_team.py` | Can eight processes claim one task twice? Can three MCP processes pass a decision along? |
-| `python -m pytest -q tests/test_core.py tests/test_transfer.py` | Does changed code retire evidence? Can competing writers overwrite a revision? |
-| `python -m pytest -q tests/test_decision_guard.py` | Does the Git diff select the linked regression? |
-| `python -m pytest -q tests/test_v8.py` | Do initialization and the default MCP profile preserve their boundaries? |
-
-During team development three races each produced a single successful claim and seven refusals. Three relays finished across separate stdio servers. Hook payloads and launch fixtures were simulated. See [team limitations](TEAM.md).
-
-## Historical results
-
-[Protocol measurements](https://github.com/oldskultxo/aictx/tree/main/benchmarks/results/core) and [test selection experiments](https://github.com/oldskultxo/aictx/tree/main/benchmarks/results/decision-guard) describe earlier code and test counts. Use the recorded revisions when reproducing them. Their timings do not establish version 8 speedups.
-
-For a model comparison run the same tasks on isolated copies, alternate order and include the cost of writing handoffs. Record completion, failed tests, elapsed time, token use and repeated errors. Compare against the same agents without AICTX. The local correctness checks cannot establish savings or live three-client interoperability.
+Codex CLI could not start its sandbox in the evaluation environment. Claude Code and Copilot CLI were unavailable. There were **zero completed model sessions** in this run. The [natural-language examples](ASSIST.md) depend on client behavior. No token, cost, productivity or live interoperability claim follows from these results. A model comparison needs identical tasks with and without AICTX, including the cost of preparing handoffs and a maintained note as a control.

@@ -8,7 +8,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from .transfer import clean, identifier
@@ -60,6 +59,8 @@ def directory(repo):
 
 
 def add(repo, key, why, files, tests, *, include_imports=False):
+    import tempfile
+
     key = identifier(key)
     card = validate(repo, {"why": why, "files": files, "tests": tests})
     if include_imports:
@@ -167,6 +168,9 @@ def inspect(repo, files=None, base=None, runner=None):
     else:
         paths = {p for card in cards.values() for p in card["files"]}
     affected = select(cards, paths)
+    from .activity import record
+
+    record(repo, "decision_matches", len(affected))
     if runner is None:
         return affected, 0
     if not runner:
@@ -177,6 +181,7 @@ def inspect(repo, files=None, base=None, runner=None):
     proc = subprocess.run(
         [*runner, *("./" + p for p in tests)], cwd=repo, stdout=sys.stderr, check=False
     )
+    record(repo, "test_paths_submitted", len(tests))
     return {
         "ran": True,
         "tests": tests,

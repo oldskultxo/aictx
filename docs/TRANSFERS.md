@@ -20,9 +20,11 @@ A useful handoff answers three questions. Which task is this? What evidence stil
 
 Use this workflow when changing sessions, providers or runners in **the same working directory**. It works offline with Python 3.11+ and its standard SQLite module. Git adds branch, commit and tracked-change observations. For a one-off question, skip checkpointing.
 
+Use [discovery](ASSIST.md) in 8.1 to find work by reporting agent, words or file when you lack an ID.
+
 ## Try a handoff
 
-Install AICTX 8 in a fresh virtual environment with `python -m pip install "aictx>=8,<9"`. In a trusted project with a README run the following. Substitute your own paths and task ID.
+Follow the [8.1 quickstart](QUICKSTART.md) to install AICTX. In a trusted project with a README run the following. Substitute your own paths and task ID.
 
 ```bash
 aictx init

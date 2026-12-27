@@ -1,0 +1,15 @@
+case,repeat,method,ms,passed,failed,exit
+regression,0,manual,4495.75,22,2,1
+regression,0,decision,4670.64,22,2,1
+regression,0,suite,13712.1,73,2,1
+regression,1,manual,4466.5,22,2,1
+regression,1,decision,4594.87,22,2,1
+regression,2,manual,5367.41,22,2,1
+regression,2,decision,5751.5,22,2,1
+restored,0,decision,6241.74,24,0,0
+restored,0,suite,21250.56,75,0,0
+restored,0,manual,5063.74,24,0,0
+restored,1,decision,5586.48,24,0,0
+restored,1,manual,7287.42,24,0,0
+restored,2,decision,5702.45,24,0,0
+restored,2,manual,5346.16,24,0,0

@@ -1,5 +1,13 @@
 # Changelog
 
+## 8.1.0
+
+- Add a tested quickstart and replace historical benchmark tables with reproducible 8.1 measurements.
+- Add project setup, native edit reservations and session-bound claims for Codex, Claude Code and Copilot CLI.
+- Discover unfinished work by author, files or goal words and surface unverified edits separately.
+- Add smart, silent and verbose visibility, private activity reports, hook diagnostics and the optional team-profile aictx_assist tool.
+- Leave core MCP and basic init opt-in boundaries in place. See [the setup guide](docs/ASSIST.md).
+
 ## 8.0.0
 
 - **Breaking change.** Removed the classic runtime, middleware API, global setup commands, legacy MCP profiles and optional parsing package. Read the [migration guide](docs/UPGRADE.md) before updating.

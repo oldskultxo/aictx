@@ -229,7 +229,7 @@ def test_stdio_relay(repo):
                 return json.loads(res["content"][0]["text"])
 
             assert send("initialize", {})["capabilities"] == {"tools": {}}
-            assert len(send("tools/list", {})["tools"]) == 6
+            assert len(send("tools/list", {})["tools"]) == 7
             job = invoke("claim")
             assert job["owner"] == actor
             if actor != "claude":

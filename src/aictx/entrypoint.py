@@ -1,11 +1,10 @@
 """AICTX command-line entry point."""
 
-import argparse
 import json
+import sys
 from pathlib import Path
 
-from . import __version__, decisions_cli, team_cli, transfer_cli
-from .mcp import server
+from . import __version__
 from .scaffold import init_transfer_scaffold
 
 
@@ -19,17 +18,32 @@ def initialize(args):
 
 
 def build_parser():
+    import argparse
+
+    from . import assist, decisions_cli, team_cli, transfer_cli
+    from .mcp import server
+
     parser = argparse.ArgumentParser(prog="aictx")
     parser.add_argument("--version", action="version", version=f"aictx {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init", help="Initialize private transfers in this checkout")
     init.add_argument("--repo", default=".")
     init.set_defaults(func=initialize)
-    for module in (decisions_cli, transfer_cli, team_cli, server):
+    for module in (assist, decisions_cli, transfer_cli, team_cli, server):
         module.register(sub)
     return parser
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    # Native hooks start a new process per event. Skip unrelated parsers here.
+    if len(argv) == 4 and argv[:2] == ["team", "hook"]:
+        from .team_hooks import CONFIG, EVENTS, hook
+
+        if argv[2] in CONFIG and argv[3] in EVENTS.values():
+            result = hook(argv[2], argv[3])
+            if result is not None:
+                print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+            return 0
     args = build_parser().parse_args(argv)
     return args.func(args)

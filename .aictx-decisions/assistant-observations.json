@@ -1,0 +1,16 @@
+{
+  "why": "Session edits are observations only. Never infer intent or validation, silently claim ambiguous work, or bypass shared reservations.",
+  "files": [
+    "src/aictx/activity.py",
+    "src/aictx/assist.py",
+    "src/aictx/automatic.py",
+    "src/aictx/mcp/server.py",
+    "src/aictx/setup.py",
+    "src/aictx/team.py",
+    "src/aictx/team_hooks.py",
+    "src/aictx/transfer.py"
+  ],
+  "tests": [
+    "tests/test_assistant.py"
+  ]
+}
