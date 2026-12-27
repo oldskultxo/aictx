@@ -45,7 +45,7 @@ def test_install_and_remove(repo):
     mcp = repo / ".mcp.json"
     mcp.write_text('{"mcpServers":{"other":{"command":"my_server"}}}')
     (repo / "AGENTS.md").write_text("Custom\n")
-    setup(repo, list(CONFIG))
+    setup(repo, list(CONFIG), shared=True)
     assert setup(repo)["changed"] == []
     assert all(configured(repo, c) for c in CONFIG)
     assert tomllib.loads(toml.read_text())["mcp_servers"]["aictx"]["args"][-1] == "team"
@@ -66,7 +66,7 @@ def test_install_and_remove(repo):
 def test_settings_conflict_no_partial_install(repo, data):
     (repo / ".mcp.json").write_text(data)
     with pytest.raises(ValueError):
-        setup(repo, list(CONFIG))
+        setup(repo, list(CONFIG), shared=True)
     assert not (repo / "AGENTS.md").exists()
     assert not (repo / ".aictx").exists()
     assert (repo / ".mcp.json").read_text() == data
@@ -289,7 +289,7 @@ def test_preserve_partial_preexisting_hooks(repo):
     path.parent.mkdir()
     original = {"hooks": {"SessionStart": [entry("claude", "SessionStart")]}}
     path.write_text(json.dumps(original))
-    setup(repo, ["claude"])
+    setup(repo, ["claude"], shared=True)
     setup(repo, remove=True)
     assert json.loads(path.read_text()) == original
 

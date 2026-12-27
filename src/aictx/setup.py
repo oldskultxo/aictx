@@ -6,6 +6,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from . import exclusions
 from .activity import MODES, local, settings
 from .scaffold import init_transfer_scaffold
 from .team import root_for
@@ -105,9 +106,14 @@ def visibility(repo, mode):
     return {"visibility": mode}
 
 
-def setup(repo, clients=None, mode=None, no_mcp=False, remove=False):
+def setup(repo, clients=None, mode=None, no_mcp=False, remove=False, shared=False):
     if root_for(repo) != repo:
         raise ValueError("Run setup at the Git worktree root")
+    with exclusions.locked(repo) as ignore:
+        return _setup(repo, clients, mode, no_mcp, remove, shared, ignore)
+
+
+def _setup(repo, clients, mode, no_mcp, remove, shared, ignore):
     old = settings(repo)
     if remove and (mode or clients or no_mcp):
         raise ValueError("Use setup --remove on its own")
@@ -137,6 +143,18 @@ def setup(repo, clients=None, mode=None, no_mcp=False, remove=False):
     hooks = old.get("hooks", {})
     if not isinstance(hooks, dict) or not hooks.keys() <= CONFIG.keys():
         raise ValueError("Unexpected hook client")
+    previous = set(old.get("excluded", []))
+    if not previous <= allowed | set(CONFIG.values()):
+        raise ValueError("Invalid local exclusions")
+    tracked = exclusions.tracked(repo, allowed | set(CONFIG.values()))
+    excluded = set() if remove or shared else previous.copy()
+    existing = set(old.get("existing", []))
+    protected = set()
+    if not shared and not remove:
+        protected = exclusions.visible_elsewhere(
+            repo, names | {CONFIG[c] for c in chosen}
+        )
+    skipped = []
     changes = {}
     # Stage hook merges in isolation so malformed settings never partially install.
     with tempfile.TemporaryDirectory() as tmp:
@@ -145,6 +163,30 @@ def setup(repo, clients=None, mode=None, no_mcp=False, remove=False):
             if path.resolve() != path:
                 raise ValueError(f"Linked setting: {name}")
             before = path.read_bytes() if path.exists() else None
+            if (
+                remove
+                and name not in managed
+                and name not in {CONFIG[c] for c in hooks}
+            ):
+                continue
+            if not shared and (name in tracked or name in protected):
+                if remove:
+                    raise ValueError(
+                        f"{name} is tracked. Review and use --remove --shared"
+                    )
+                skipped.append(name)
+                excluded.discard(name)
+                continue
+            if (
+                not remove
+                and not shared
+                and before is not None
+                and name not in previous
+            ):
+                skipped.append(name)
+                continue
+            if remove and before is None:
+                continue
             if name in names:
                 after = integration(name, before, remove)
                 if after != before:
@@ -168,24 +210,45 @@ def setup(repo, clients=None, mode=None, no_mcp=False, remove=False):
                 after = stage.read_bytes() if stage.exists() else None
                 if after != before:
                     hooks.setdefault(client, []).extend(added)
+            if remove and after is None and name in existing:
+                after = b"{}\n" if name.endswith(".json") else b""
             if before != after:
+                if (
+                    shared
+                    and before is not None
+                    and name not in previous
+                    and not remove
+                ):
+                    existing.add(name)
                 changes[path] = (before, after)
-    if not remove:
-        init_transfer_scaffold(repo)
+                if before is None and not shared and not remove:
+                    excluded.add(name)
+    original = ignore.read_bytes() if ignore.exists() else None
+    updated = exclusions.rules(repo, original, previous, excluded)
     private = local(repo, "assistant.json")
     config = {
         "clients": sorted(set(old.get("clients", [])) | set(chosen)),
         "visibility": mode or old.get("visibility", "smart"),
         "managed": sorted(managed),
+        "existing": sorted(existing),
+        "excluded": sorted(excluded),
         "hooks": hooks,
     }
     changes[private] = (
         private.read_bytes() if private.exists() else None,
         None if remove else encoded(config),
     )
+    # Install exclusions before creating files and remove them after cleanup.
+    if remove:
+        changes[ignore] = (original, updated)
+    else:
+        changes = {ignore: (original, updated), **changes}
     done = []
+    created = []
     try:
         for path, (before, after) in changes.items():
+            if path == private and not remove:
+                created = init_transfer_scaffold(repo, update_gitignore=False)
             if before == after:
                 continue
             if (path.read_bytes() if path.exists() else None) != before:
@@ -195,7 +258,10 @@ def setup(repo, clients=None, mode=None, no_mcp=False, remove=False):
             else:
                 write(path, after)
             done.append(path)
-    except (OSError, ValueError):
+        exclusions.verify(repo, excluded)
+    except (OSError, ValueError, RuntimeError):
+        for marker in created:
+            Path(marker).unlink(missing_ok=True)
         for path in reversed(done):
             before = changes[path][0]
             if before is None:
@@ -204,8 +270,15 @@ def setup(repo, clients=None, mode=None, no_mcp=False, remove=False):
                 write(path, before)
         raise
     return {
-        "changed": [str(p.relative_to(repo)) for p in done],
+        "changed": [str(p.relative_to(repo)) for p in done if p != ignore],
+        "git_exclude_changed": ignore in done,
+        "excluded": sorted(excluded),
+        "skipped": skipped,
         "clients": [] if remove else config["clients"],
         "visibility": None if remove else config["visibility"],
-        "next": "Restart clients and review project trust, MCP and hook permissions",
+        "next": (
+            "Existing files skipped. Review them before using setup --shared to merge."
+            if skipped
+            else "Restart clients and review project trust, MCP and hook permissions"
+        ),
     }

@@ -21,7 +21,7 @@ With Git and Python 3.11+, run this in an empty directory in a POSIX shell. Upgr
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --upgrade "aictx>=8.1,<9"
+python -m pip install --upgrade "aictx>=8.1.1,<9"
 aictx --version
 ```
 
@@ -39,7 +39,7 @@ aictx discover --sender claude
 
 Look for **found**, **R7** and **Round per line**. Launch Codex there, review and approve the integrations, then ask **“Continue the refund work Claude left. Which rounding rule was recorded?”**
 
-In your own trusted Git project, run `aictx setup` once. Review the files and restart your clients. Supported edits reserve files automatically. Ask the agent to save decisions and next steps before switching sessions. Check `aictx diagnose` for observed starts and `aictx activity --days 7` for local activity. [Client setup and limits](docs/ASSIST.md)
+In your own trusted Git project, run `aictx setup` once. New integration files stay local using Git info/exclude. Check `skipped` for existing settings, then restart your clients. Use `aictx setup --shared` only to merge and share project settings. Supported edits reserve files automatically. Ask the agent to save decisions and next steps before switching sessions. Check `aictx diagnose` for observed starts and `aictx activity --days 7` for local activity. [Client setup and limits](docs/ASSIST.md)
 
 ## Try a collision
 

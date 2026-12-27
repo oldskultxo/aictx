@@ -7,7 +7,7 @@ description: "Configure local hooks, discover unfinished work, tune notices and 
 
 ## Enable 8.1 once per trusted checkout
 
-Start with the [8.1 quickstart](QUICKSTART.md). Confirm `aictx --version` prints 8.1.0 and make sure the clients can find the same executable on PATH. At the root of your project run:
+Start with the [8.1 quickstart](QUICKSTART.md). Confirm `aictx --version` prints 8.1.1 or later and make sure the clients can find the same executable on PATH. At the root of your project run:
 
 ```sh
 aictx setup
@@ -16,7 +16,15 @@ aictx diagnose
 
 On first setup, AICTX detects codex, claude and copilot on PATH. To choose clients explicitly, use `aictx setup --client claude --client codex --client copilot`. Configure each linked worktree separately. Restart each client and review the project, hooks and MCP server before trusting them. A config file on disk cannot prove that a client loaded it.
 
-Setup initializes private transfers, adds guidance and merges project hooks and the [team MCP profile](MCP.md). Review the Git diff before sharing configuration. No global installation or credentials are changed.
+## Local or shared installation
+
+**Local by default.** From 8.1.1, `aictx setup` creates missing guidance, hooks and [team MCP settings](MCP.md). It excludes the new files using anchored paths in Git’s local info/exclude. It leaves .gitignore alone. Review the files listed under `changed` directly, since Git normally hides them. Existing project files appear under `skipped`. Review skipped paths carefully. A skipped hook, instruction or MCP file may leave that feature unavailable.
+
+**Shared by choice.** Run `aictx setup --shared` to allow merging into existing files, including tracked ones. This also removes this checkout’s integration exclusions, including those for previously configured clients. Review `git status -uall` and the file contents before staging individual files. Keep personal settings and credentials private. AICTX never stages or commits files. Existing ignore rules still apply.
+
+Git info/exclude applies across linked worktrees. AICTX keeps separate blocks per checkout and skips paths already visible as untracked files in another linked checkout. A new file at the same path in a sibling worktree can also be ignored. Check with `git check-ignore -v AGENTS.md`. Another checkout’s local block can keep a shared path hidden. Remove local integrations before switching to a branch that tracks those paths.
+
+**Upgrading from 8.1.0.** Existing files and .gitignore entries stay in place. To recreate integrations locally, review old changes, run `aictx setup --remove` then `aictx setup`. Removal of managed entries in tracked files requires `aictx setup --remove --shared`.
 
 | Client | Guidance | Hooks | MCP |
 |---|---|---|---|
@@ -24,7 +32,7 @@ Setup initializes private transfers, adds guidance and merges project hooks and 
 | Claude Code | CLAUDE.md | .claude/settings.local.json | .mcp.json |
 | Copilot CLI | .github/copilot-instructions.md | .github/hooks/aictx-team.json | .mcp.json |
 
-Setup refuses linked settings, malformed files and incompatible aictx MCP definitions. Use `--no-mcp` to manage the server yourself. Repeating setup preserves your visibility choice. Use `aictx setup --remove` to remove integrations added by setup in this checkout. Review customized blocks first. Data, ignore rules and separately installed hooks remain. Use `aictx init` alone if you only need private transfers.
+Setup refuses linked settings. Shared merges reject malformed files and incompatible aictx MCP definitions. Use `--no-mcp` to manage the server yourself. Repeating setup preserves your visibility choice. Use `aictx setup --remove` to remove integrations added by setup in this checkout. Review customized blocks first. Removal drops this checkout’s integration exclusions. Private data, its /.aictx/ exclusion and separately installed hooks remain. Use `aictx init` alone if you only need private transfers.
 
 ## Ask the agent
 
