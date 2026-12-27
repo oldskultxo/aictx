@@ -7,7 +7,7 @@ description: "Reproduce local handoff checks, file contention, hook latency and 
 
 **The clearest benefit is catching a conflicting claim or an outdated handoff.** If you already know which tests to run, direct pytest was faster in this sample. For a self-contained task with one agent, skipping setup can make sense.
 
-Measured on 27 December 2026 on Linux with CPython 3.12.16 using [8.1 source 895ed95](https://github.com/oldskultxo/aictx/commit/895ed95286eda8b11738814bb736608291cdf84b). [Raw CSVs](https://github.com/oldskultxo/aictx/tree/feat/8.1/benchmarks/results) · [Scripts](https://github.com/oldskultxo/aictx/tree/feat/8.1/benchmarks)
+Measured on 27 December 2026 on Linux with CPython 3.12.16 using [8.1 source 895ed95](https://github.com/oldskultxo/aictx/commit/895ed95286eda8b11738814bb736608291cdf84b). [Raw CSVs](https://github.com/oldskultxo/aictx/tree/v8.1.0/benchmarks/results) · [Scripts](https://github.com/oldskultxo/aictx/tree/v8.1.0/benchmarks)
 
 ## What survives a session switch?
 
@@ -45,9 +45,11 @@ Targeted times are medians of three executions per state. Full suite times are s
 
 ## Reproduce
 
-From the 8.1 checkout in the [quickstart](QUICKSTART.md), with the virtual environment active and Git installed, run the following. The final script archives the measured commit, so keep its Git history available. Omit the hash to evaluate HEAD with its current test count. Each script prints CSV to stdout.
+Activate the environment from the [quickstart](QUICKSTART.md) and run these commands in an empty directory. The final script archives the measured commit, so keep its Git history available. Omit the hash to evaluate HEAD with its current test count. Each script prints CSV to stdout.
 
 ```sh
+git clone --branch v8.1.0 https://github.com/oldskultxo/aictx.git
+cd aictx
 python -m pip install pytest==9.2.0
 python benchmarks/handoffs.py
 python benchmarks/reservations.py

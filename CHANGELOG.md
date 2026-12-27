@@ -1,9 +1,8 @@
 # Changelog
 
-## 8.1.0 (unreleased)
+## 8.1.0
 
 - Add a tested quickstart and replace historical benchmark tables with reproducible 8.1 measurements.
-
 - Add project setup, native edit reservations and session-bound claims for Codex, Claude Code and Copilot CLI.
 - Discover unfinished work by author, files or goal words and surface unverified edits separately.
 - Add smart, silent and verbose visibility, private activity reports, hook diagnostics and the optional team-profile aictx_assist tool.

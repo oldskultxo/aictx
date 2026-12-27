@@ -12,17 +12,16 @@ Claude Code is changing how refunds round. Codex picks up a second task touching
 
 **Local CLI and MCP · Python 3.11+ · No runtime dependencies or model calls by AICTX**
 
-## Quickstart · 8.1 development branch
+## Quickstart · 8.1
 
 [Install 8.1 and verify your first handoff](docs/QUICKSTART.md) · [Upgrading from 7.x](docs/UPGRADE.md)
 
-With Git and Python 3.11+, run this in an empty directory in a POSIX shell. The PyPI 8.0 release lacks setup and discovery.
+With Git and Python 3.11+, run this in an empty directory in a POSIX shell. Upgrade from 8.0 to enable setup and discovery.
 
 ```sh
-git clone --branch feat/8.1 --single-branch https://github.com/oldskultxo/aictx.git
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install ./aictx
+python -m pip install --upgrade "aictx>=8.1,<9"
 aictx --version
 ```
 

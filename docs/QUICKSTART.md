@@ -1,6 +1,6 @@
 ---
 title: "AICTX 8.1 quickstart"
-description: "Install the development branch, verify a handoff without a model and enable a coding client."
+description: "Install AICTX 8.1, verify a handoff without a model and enable a coding client."
 redirect_from:
   - /QUICK-START.html
   - /INSTALLATION.html
@@ -8,23 +8,22 @@ redirect_from:
 
 # AICTX 8.1 quickstart
 
-Use Git and Python 3.11+ in a POSIX shell. Start in an empty directory. These instructions install the **8.1 development branch**. The 8.0 PyPI release lacks setup and discovery. [Upgrading from 7.x?](UPGRADE.md)
+Use Git and Python 3.11+ in a POSIX shell. Start in an empty directory. AICTX 8.1 adds setup and discovery. [Upgrading from 7.x?](UPGRADE.md)
 
 ## 1. Install in an isolated environment
 
 ```sh
-git clone --branch feat/8.1 --single-branch https://github.com/oldskultxo/aictx.git
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install ./aictx
+python -m pip install --upgrade "aictx>=8.1,<9"
 aictx --version
 ```
 
-Check for 8.1.0. Keep the environment active when launching your client. If you already have this branch checked out, install with `python -m pip install .` from its root instead.
+Check for 8.1.0 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
 
 ## 2. Verify a handoff without an AI account
 
-Stay beside the cloned directory. This creates a separate disposable project. Claude and Codex are labels here.
+This creates a separate disposable project. Claude and Codex are labels here.
 
 ```sh
 mkdir refund-demo
