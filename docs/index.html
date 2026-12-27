@@ -1,7 +1,7 @@
 ---
 title: AICTX
 description: Link decisions to regression tests, hand off tasks and coordinate coding agents across Git worktrees.
-section: home
+layout: home
 redirect_from:
   - /OFFICIAL_PROJECT.html
   - /TECHNICAL_DOCUMENTATION.html
@@ -16,23 +16,42 @@ redirect_from:
   - /compare/coding-agent-continuity-approaches.html
   - /official/
 ---
-<p class="label">LOCAL CLI &amp; MCP · PYTHON 3.11+</p>
-<h1>Switch agents. Work in parallel. Keep your progress.</h1>
-<p class="lead">Claude Code hits a usage limit. Open Codex in the same worktree to recover the last checkpoint. Keep another branch moving independently. <a href="/WORKTREES.html">Try the three-branch walkthrough →</a></p>
-<div class="start"><a href="/QUICKSTART.html">Quickstart · Install 8.2 and verify a handoff →</a><a href="#demo">Try the conflict demo ↓</a></div>
-<p class="fine">Python 3.11+ · No runtime dependencies · No model calls by AICTX</p>
-<p class="fine">Using 7.x? <a href="/UPGRADE.html">Read the upgrade guide</a> before switching.</p>
-<figure><img src="/images/agent-team.svg" width="760" height="366" alt="Claude holds billing.py. Codex is refused a second claim. Copilot takes README.md. Claude hands the first task to Codex for review.">
+<section class="hero">
+  <div>
+    <div class="eyebrow">Local CLI &amp; MCP · AICTX 8.2</div>
+    <h1>Switch agents. Work in parallel. Keep your progress.</h1>
+    <p class="lead">Claude Code hits a usage limit. Open Codex in the same worktree to recover the last checkpoint. Keep another branch moving independently.</p>
+    <div class="hero-actions">
+      <a class="button primary" href="/QUICKSTART.html">Quickstart</a>
+      <a class="button" href="/WORKTREES.html">Try three branches</a>
+      <a class="button" href="#demo">Conflict demo ↓</a>
+    </div>
+    <p class="fine">Using 7.x? <a href="/UPGRADE.html">Read the upgrade guide</a> before switching.</p>
+  </div>
+  <div>
+    <figure><img class="visual-image" src="/images/agent-team.svg" width="760" height="366" alt="Claude holds billing.py. Codex is refused a second claim. Copilot takes README.md. Claude hands the first task to Codex for review.">
 <figcaption>One checkout blocks conflicting claims. Linked worktrees warn about overlapping paths and allow independent edits.</figcaption></figure>
+    <div class="card">
+      <span class="pill">Install AICTX · Python 3.11+</span>
+      <pre><code>python -m pip install "aictx&gt;=8.2,&lt;9"
+aictx setup --client claude --client codex
+aictx diagnose</code></pre>
+      <div class="fine">Run in a trusted Git project with a virtual environment. No runtime dependencies or model calls by AICTX.</div>
+    </div>
+  </div>
+</section>
 <div class="grid">
-<section><h2>Protect a decision</h2><p>When billing code changes, find the reason for per-line rounding and select its regression test.</p><a href="/DECISIONS.html">Link a test →</a></section>
-<section><h2>Switch sessions</h2><p>Resume one task by ID. See whether the inputs have changed since the last successful check.</p><a href="/TRANSFERS.html">Hand off work →</a></section>
-<section><h2>Work in parallel</h2><p>Inspect parallel sessions, compare findings and spot integration risks across linked worktrees.</p><a href="/TEAM.html">Try a team →</a></section>
+<section class="card"><h2>Protect a decision</h2><p>When billing code changes, find the reason for per-line rounding and select its regression test.</p><a href="/DECISIONS.html">Link a test →</a></section>
+<section class="card"><h2>Switch sessions</h2><p>Resume one task by ID. See whether the inputs have changed since the last successful check.</p><a href="/TRANSFERS.html">Hand off work →</a></section>
+<section class="card"><h2>Work in parallel</h2><p>Inspect parallel sessions, compare findings and spot integration risks across linked worktrees.</p><a href="/TEAM.html">Try a team →</a></section>
 </div>
+<section class="section">
 <h2>Ask in your own words</h2>
 <p>Run <code>aictx setup</code> for local use in a trusted project. Review skipped files and approve the hooks. Use <code>--shared</code> to merge project settings explicitly. Then ask “Continue the refund work Claude left” or “What did AICTX do this week?”</p>
 <p><a href="/ASSIST.html">Configure automatic reservations and notifications →</a></p>
-<h2 id="demo">Try a collision</h2>
+</section>
+<section class="section" id="demo">
+<h2>Try a collision</h2>
 <p>Run these commands in an empty temporary directory after installing AICTX in a virtual environment. Git is required. The client names are labels, so you can run this without any AI accounts.</p>
 <pre><code>git init -q
 aictx team add R7 --agent-id lead --goal "Round refunds per line" --file billing.py
@@ -45,11 +64,14 @@ aictx team claim R8 --agent-id codex</code></pre>
 <pre><code>aictx team handoff R7 --agent-id claude --revision 2 --to codex --summary "Review rounding" --decision "Round per line"
 aictx team claim R7 --agent-id codex</code></pre>
 <p>Use <code>aictx team status R7</code> for the current revision. <a href="/TEAM.html">Optional hooks</a> check supported edit events. Shell commands and direct writes can bypass them.</p>
+</section>
+<section class="section">
 <h2>What changes?</h2>
-<table><thead><tr><th>Situation</th><th>Without AICTX</th><th>With AICTX</th></tr></thead>
+<div class="table-wrap"><table><thead><tr><th>Situation</th><th>Without AICTX</th><th>With AICTX</th></tr></thead>
 <tbody><tr><td>Overlapping tasks</td><td>Compare scopes manually</td><td>The second claim identifies the owner</td></tr>
 <tr><td>Changed inputs</td><td>Check a previous report against the diff</td><td>Detected drift invalidates earlier check evidence</td></tr>
-<tr><td>Regression risk</td><td>Find the reason and test by hand</td><td>Look up both from changed paths</td></tr></tbody></table>
+<tr><td>Regression risk</td><td>Find the reason and test by hand</td><td>Look up both from changed paths</td></tr></tbody></table></div>
 <h2>Eight competing claims. One owner.</h2>
 <p>In each of three trials, eight local CLI processes requested the same file for different tasks. AICTX accepted one claim and refused seven. This tests the local queue. Actual client behavior depends on the tools and hooks in use.</p>
 <p><a href="/BENCHMARKS.html">Reproduce the experiment →</a> · <a href="https://github.com/oldskultxo/aictx">Explore the source</a></p>
+</section>

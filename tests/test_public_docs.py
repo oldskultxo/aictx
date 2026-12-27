@@ -100,3 +100,21 @@ def test_handoff_measurements():
         [sys.executable, ROOT / "benchmarks/handoffs.py"], text=True
     )
     assert rows == (ROOT / "benchmarks/results/handoffs.csv").read_text()
+
+
+def test_site_layouts_and_navigation():
+    home = (DOCS / "index.html").read_text(encoding="utf-8")
+    assert "layout: home" in home.split("---", 2)[1]
+    guides = {f"/{path.stem}.html" for path in DOCS.glob("*.md")}
+    for name in ("home", "default"):
+        layout = (DOCS / "_layouts" / f"{name}.html").read_text(encoding="utf-8")
+        assert "{{ content }}" in layout
+        assert "{% seo %}" in layout
+        if name == "default":
+            assert 'aria-controls="docs-sidebar"' in layout
+            assert 'id="docs-sidebar"' in layout
+            assert guides <= set(re.findall(r'href="(/[^"]+\.html)"', layout))
+        else:
+            layout += home
+        for url in re.findall(r'(?:src|href)="(/[^"]+)"', layout):
+            assert url in guides or (DOCS / url.lstrip("/")).is_file(), url
