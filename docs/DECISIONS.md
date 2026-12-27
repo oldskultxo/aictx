@@ -9,7 +9,7 @@ An agent fixes a rounding discrepancy. Six weeks later, another agent simplifies
 
 ## Try it without initializing a project
 
-Install AICTX 8 in a fresh virtual environment with `python -m pip install "aictx>=8,<9"`. Run the following in a trusted Git project with the named source and test already present. The test should assert the behavior described in the decision.
+Follow the [8.1 quickstart](QUICKSTART.md) to install AICTX. Run the following in a trusted Git project with the named source and test already present. The test should assert the behavior described in the decision.
 
 ```bash
 aictx decision add refund-rounding \

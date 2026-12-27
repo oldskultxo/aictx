@@ -5,7 +5,7 @@ description: "Connect a coding client to AICTX through a local stdio server."
 
 # Local MCP setup
 
-Install AICTX 8 in a fresh virtual environment with `python -m pip install "aictx>=8,<9"`. Configure one stdio server per trusted working directory. Use an absolute executable and repository path. For clients with an mcpServers object, adapt this example.
+Follow the [8.1 quickstart](QUICKSTART.md) to install AICTX. Configure one stdio server per trusted working directory. Use an absolute executable and repository path. For clients with an mcpServers object, adapt this example.
 
 ```json
 {

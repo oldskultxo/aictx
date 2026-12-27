@@ -7,7 +7,7 @@ description: "Configure local hooks, discover unfinished work, tune notices and 
 
 ## Enable 8.1 once per trusted checkout
 
-For this development branch, install the checkout with `python -m pip install .` in an activated virtual environment. Confirm `aictx --version` prints 8.1.0 and make sure the clients can find the same executable on PATH. At the root of your project run:
+Start with the [8.1 quickstart](QUICKSTART.md). Confirm `aictx --version` prints 8.1.0 and make sure the clients can find the same executable on PATH. At the root of your project run:
 
 ```sh
 aictx setup

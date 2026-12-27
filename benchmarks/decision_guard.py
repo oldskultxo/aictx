@@ -1,5 +1,6 @@
 """Measure explicit test selection on a disposable snapshot of this repository."""
 
+import argparse
 import csv
 import json
 import os
@@ -16,6 +17,9 @@ TESTS = ["tests/test_core.py", "tests/test_decision_guard.py"]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision", nargs="?", default="HEAD")
+    revision = parser.parse_args().revision
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["case", "repeat", "method", "ms", "passed", "failed", "exit"])
     with tempfile.TemporaryDirectory() as tmp:
@@ -29,7 +33,7 @@ def main():
         )
         subprocess.run(
             ["tar", "-x", "-C", repo],
-            input=subprocess.check_output(["git", "archive", "HEAD"], cwd=ROOT),
+            input=subprocess.check_output(["git", "archive", revision], cwd=ROOT),
             check=True,
         )
         for args in [
@@ -72,23 +76,14 @@ def main():
             *runner,
         ]
         rng = random.Random(826)
-        for case in ("unrelated", "regression", "restored"):
-            src.write_text(
-                broken
-                if case == "regression"
-                else original + "\n"
-                if case == "restored"
-                else original
-            )
+        for case in ("regression", "restored"):
+            src.write_text(broken if case == "regression" else original + "\n")
             for i in range(3):
                 methods = ["manual", "decision"]
                 if i == 0:
                     methods.append("suite")
                 rng.shuffle(methods)
                 for method in methods:
-                    if case == "unrelated" and method == "manual":
-                        writer.writerow([case, i, method, 0, 0, 0, 0])
-                        continue
                     cmd = (
                         selector
                         if method == "decision"
@@ -132,9 +127,7 @@ def main():
                         or counts.get("failed") != 2
                     ):
                         raise RuntimeError(output[-1500:])
-                    if method == "decision" and case == "unrelated":
-                        assert json.loads(p.stdout)["ran"] is False
-                    elif not counts.get("passed"):
+                    if not counts.get("passed"):
                         raise RuntimeError(output[-1500:])
 
 

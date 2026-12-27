@@ -18,7 +18,7 @@ For ordinary 8.1 sessions use [one-time setup](ASSIST.md). The launcher below is
 
 ## Try it with two terminals
 
-Install AICTX 8 in a fresh virtual environment with `python -m pip install "aictx>=8,<9"`. Run from the root of a trusted Git worktree. No init or background process is required. Adapt the file paths to your project.
+Follow the [8.1 quickstart](QUICKSTART.md) to install AICTX. Run from the root of a trusted Git worktree. No init or background process is required. Adapt the file paths to your project.
 
 ```sh
 aictx team add R7 --agent-id lead --goal "Round refunds per line" --file billing.py --to claude

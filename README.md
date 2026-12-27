@@ -4,32 +4,47 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/aictx)](https://pypi.org/project/aictx/)
 [![Downloads per month](https://img.shields.io/pypi/dm/aictx)](https://pypistats.org/packages/aictx)
-[![8.0.0 wheel size](https://img.shields.io/badge/8.0.0_wheel-31.1_KiB-26765d)](https://pypi.org/project/aictx/8.0.0/#files)
 [![CI](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml/badge.svg)](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml)
 
 Claude Code is changing how refunds round. Codex picks up a second task touching the same file. AICTX flags the overlap before Codex starts, while Copilot CLI can work on the docs. When Claude hands over the task, Codex can see why rounding happens per line and which test protects it.
 
-[![Claude reserves billing.py, Codex gets a conflict and Copilot takes README.md. Claude then hands the task to Codex.](https://raw.githubusercontent.com/oldskultxo/aictx/main/docs/images/agent-team.svg)](https://aictx.org/TEAM.html)
+[![Claude reserves billing.py, Codex gets a conflict and Copilot takes README.md. Claude then hands the task to Codex.](https://raw.githubusercontent.com/oldskultxo/aictx/main/docs/images/agent-team.svg)](docs/TEAM.md)
 
 **Local CLI and MCP · Python 3.11+ · No runtime dependencies or model calls by AICTX**
 
-## New in 8.1 · development branch
+## Quickstart · 8.1 development branch
 
-Install this checkout in a virtual environment with `python -m pip install .`. In a trusted Git project run `aictx setup`, review the generated files, then restart your clients and approve the integrations. The PyPI example below also works on 8.0.
+[Install 8.1 and verify your first handoff](docs/QUICKSTART.md) · [Upgrading from 7.x](docs/UPGRADE.md)
 
-Now ask **“Continue the refund work Claude left”** or **“What did AICTX do this week?”** The agent can discover tasks and report local activity. Supported edits reserve files automatically. AICTX records fingerprints and leaves decisions and verified outcomes to explicit actions. Normal edits stay quiet in smart mode.
+With Git and Python 3.11+, run this in an empty directory in a POSIX shell. The PyPI 8.0 release lacks setup and discovery.
 
-[Setup, visibility and limits](docs/ASSIST.md) · `aictx diagnose` · `aictx activity --days 7`
+```sh
+git clone --branch feat/8.1 --single-branch https://github.com/oldskultxo/aictx.git
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install ./aictx
+aictx --version
+```
+
+Try a disposable project without any model accounts. The names are labels.
+
+```sh
+mkdir refund-demo
+cd refund-demo
+git init -q
+aictx setup --client codex
+aictx diagnose
+aictx transfer start R7 --agent-id claude --goal "Refund rounding" --decision "Round per line"
+aictx discover --sender claude
+```
+
+Look for **found**, **R7** and **Round per line**. Launch Codex there, review and approve the integrations, then ask **“Continue the refund work Claude left. Which rounding rule was recorded?”**
+
+In your own trusted Git project, run `aictx setup` once. Review the files and restart your clients. Supported edits reserve files automatically. Ask the agent to save decisions and next steps before switching sessions. Check `aictx diagnose` for observed starts and `aictx activity --days 7` for local activity. [Client setup and limits](docs/ASSIST.md)
 
 ## Try a collision
 
-Use a virtual environment and Git. [Upgrading from 7.x?](https://aictx.org/UPGRADE.html) Review the breaking changes first.
-
-```sh
-python -m pip install aictx
-```
-
-Run in a disposable directory. The agent names below are labels. You can try the whole exchange without installing any coding clients.
+Run in a new empty directory after installation. The agent names below are labels. You can try the whole exchange without installing any coding clients.
 
 ```sh
 git init -q
@@ -52,15 +67,15 @@ aictx team handoff R7 --agent-id claude --revision 2 --to codex --summary "Revie
 aictx team claim R7 --agent-id codex
 ```
 
-The final claim returns the decision. In a real session, read `aictx team status R7` for the latest revision. [Set up client hooks](https://aictx.org/TEAM.html) to check supported edits. Reservations are cooperative and shell writes can bypass them.
+The final claim returns the decision. In a real session, read `aictx team status R7` for the latest revision. [Set up client hooks](docs/TEAM.md) to check supported edits. Reservations are cooperative and shell writes can bypass them.
 
 ## What changes in your workflow?
 
 | Situation | Without AICTX | With AICTX |
 |---|---|---|
-| Two tasks touch one file | Compare task scopes or coordinate in chat | [Team mode](https://aictx.org/TEAM.html) rejects overlapping claims across linked Git worktrees on one machine |
-| A dependency changed after a check | Compare the handoff with the current diff | [A transfer](https://aictx.org/TRANSFERS.html) flags detected drift and retires stale evidence in the same checkout |
-| A change could undo a decision | Find the rationale and relevant test by hand | [A decision](https://aictx.org/DECISIONS.html) links Git paths to a reason and regression tests |
+| Two tasks touch one file | Compare task scopes or coordinate in chat | [Team mode](docs/TEAM.md) rejects overlapping claims across linked Git worktrees on one machine |
+| A dependency changed after a check | Compare the handoff with the current diff | [A transfer](docs/TRANSFERS.md) flags detected drift and retires stale evidence in the same checkout |
+| A change could undo a decision | Find the rationale and relevant test by hand | [A decision](docs/DECISIONS.md) links Git paths to a reason and regression tests |
 
 Use each feature independently. For a self-contained request you can skip AICTX. Separate clones share committed decisions through Git. Private task databases stay local.
 
@@ -77,4 +92,4 @@ aictx decision check --base HEAD --run python -m pytest -q
 
 In three local runs, eight CLI processes competed for one file under eight different task IDs. **Each run accepted one claim and refused seven.** The experiment measures reservation behavior. It makes no prediction about model costs, productivity or client compliance.
 
-[Reproduce the experiment](https://aictx.org/BENCHMARKS.html) · [Raw CSV](https://github.com/oldskultxo/aictx/blob/main/benchmarks/results/reservations.csv) · [MCP](https://aictx.org/MCP.html) · [Contributing](https://github.com/oldskultxo/aictx/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/oldskultxo/aictx/blob/main/CHANGELOG.md)
+[Measurements and limits](docs/BENCHMARKS.md) · [Raw CSVs](benchmarks/results/) · [MCP](docs/MCP.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)

@@ -24,7 +24,7 @@ Use [discovery](ASSIST.md) in 8.1 to find work by reporting agent, words or file
 
 ## Try a handoff
 
-Install AICTX 8 in a fresh virtual environment with `python -m pip install "aictx>=8,<9"`. In a trusted project with a README run the following. Substitute your own paths and task ID.
+Follow the [8.1 quickstart](QUICKSTART.md) to install AICTX. In a trusted project with a README run the following. Substitute your own paths and task ID.
 
 ```bash
 aictx init

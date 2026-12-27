@@ -1,0 +1,6 @@
+case,outcome,decision_returned,check_returned
+empty,none,False,False
+report_only,found,True,False
+passing,found,True,True
+import_changed,review_required,False,False
+two_open,ambiguous,False,False
