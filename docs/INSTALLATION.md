@@ -3,6 +3,8 @@ title: "Install AICTX for Repo-Local Coding-Agent Memory"
 description: "Install and initialize the official Python `aictx` CLI for repo-local continuity, operational memory, and coding-agent handoffs."
 ---
 
+[Local agent teams](TEAM.md) use the optional `team` MCP profile (core plus `aictx_team`) or CLI. The board lives in the common Git directory under `aictx-team/board.sqlite3`. Client hooks require explicit installation in each checkout.
+
 # Installation
 
 For shared decisions alone, install from source with `python -m pip install .` and skip setup. See [the decision guide](DECISIONS.md).
@@ -399,7 +401,7 @@ aictx uninstall
 
 ## MCP support
 
-`aictx install` prepares AICTX global MCP runtime metadata by default with profile `core`. Use `aictx install --no-mcp` to opt out, or `aictx install --mcp-profile core|readonly|standard|full` to choose a profile.
+`aictx install` prepares AICTX global MCP runtime metadata by default with profile `core`. Use `aictx install --no-mcp` to opt out, or `aictx install --mcp-profile core|team|readonly|standard|full` to choose a profile.
 
 `aictx init` writes repo-local AICTX-managed MCP config by default. Use `aictx init --no-mcp` to skip that config.
 

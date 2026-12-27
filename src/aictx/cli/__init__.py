@@ -1349,7 +1349,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 
     ensure_global_home()
     global_config = read_json(CONFIG_PATH, default_global_config())
-    if transfer and not portable_continuity and mcp_profile == "core":
+    if transfer and not portable_continuity and mcp_profile in {"core", "team"}:
         from ..scaffold import init_transfer_scaffold
         created = init_transfer_scaffold(repo, update_gitignore)
         persist_repo_communication_mode(repo, selected_communication_mode)
@@ -1449,7 +1449,7 @@ def cmd_workspace_list(args: argparse.Namespace) -> int:
 def should_render_banner(argv: list[str], stdout_is_tty: bool) -> bool:
     if not stdout_is_tty:
         return False
-    if "--no-banner" in argv or "transfer" in argv[:2] or "decision" in argv[:2]:
+    if "--no-banner" in argv or "transfer" in argv[:2] or "decision" in argv[:2] or "team" in argv[:2]:
         return False
     if "--banner" in argv:
         return True
@@ -1470,12 +1470,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--banner", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("-v", "--version", action="version", version=f"aictx {__version__}")
-    sub = parser.add_subparsers(dest="command", required=True, metavar="{install,init,decision,transfer,resume,finalize,view,doctor,advanced,clean,uninstall}")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="{install,init,decision,team,transfer,resume,finalize,view,doctor,advanced,clean,uninstall}")
 
     from ..transfer_cli import register
     from ..decisions_cli import register as register_decisions
     register(sub)
     register_decisions(sub)
+    from ..team_cli import register as register_team
+    register_team(sub)
 
     install = sub.add_parser("install", help="Install global engine home")
     install.add_argument("--workspace-root", help="Initial workspace root")
@@ -1487,7 +1489,7 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("--yes", action="store_true", help="Accept defaults without prompting")
     install.add_argument("--manual", action="store_true", help="Use the full advanced interactive setup prompts")
     install.add_argument("--no-mcp", action="store_true", help="Do not prepare AICTX MCP support")
-    install.add_argument("--mcp-profile", choices=["core", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile to prepare")
+    install.add_argument("--mcp-profile", choices=["core", "team", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile to prepare")
     install.set_defaults(func=cmd_install)
 
     init = sub.add_parser("init", help="Initialize repo-local .aictx scaffold")
@@ -1500,13 +1502,13 @@ def build_parser() -> argparse.ArgumentParser:
     portable_group.add_argument("--no-portable-continuity", action="store_true", help="Keep all AICTX runtime artifacts local/ignored")
     init.add_argument("--no-register", action="store_true", help="Do not register repo in active workspace")
     init.add_argument("--no-mcp", action="store_true", help="Do not generate repo-local MCP config")
-    init.add_argument("--mcp-profile", choices=["core", "readonly", "standard", "full"], default=None, help="Repo-local MCP profile")
+    init.add_argument("--mcp-profile", choices=["core", "team", "readonly", "standard", "full"], default=None, help="Repo-local MCP profile")
     init.add_argument("--workflow", choices=["classic", "transfer"], help="Choose managed instructions (fresh default: transfer)")
     init.set_defaults(func=cmd_init)
 
     mcp_server = sub.add_parser("mcp-server", help=argparse.SUPPRESS)
     mcp_server.add_argument("--repo", default=".", help="Repository root")
-    mcp_server.add_argument("--profile", choices=["core", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
+    mcp_server.add_argument("--profile", choices=["core", "team", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
     mcp_server.add_argument("--agent-id", default="", help=argparse.SUPPRESS)
     mcp_server.add_argument("--adapter-id", default="", help=argparse.SUPPRESS)
     mcp_server.set_defaults(func=cmd_mcp_server)
@@ -1519,7 +1521,7 @@ def build_parser() -> argparse.ArgumentParser:
     mcp_status_cmd.set_defaults(func=cmd_mcp_status)
     mcp_install_cmd = mcp_sub.add_parser("install", help="Install MCP config")
     mcp_install_cmd.add_argument("--repo", default=".", help="Repository root")
-    mcp_install_cmd.add_argument("--profile", choices=["core", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
+    mcp_install_cmd.add_argument("--profile", choices=["core", "team", "readonly", "standard", "full"], default=DEFAULT_MCP_PROFILE, help="MCP profile")
     mcp_install_cmd.add_argument("--global", dest="global_install", action="store_true", help="Prepare AICTX global MCP runtime metadata")
     mcp_install_cmd.add_argument("--dry-run", action="store_true", help="Show planned MCP writes")
     mcp_install_cmd.add_argument("--json", action="store_true", help="Print structured install JSON")

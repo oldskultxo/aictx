@@ -1,5 +1,9 @@
 # AICTX agent-readable project guide
 
+Local agent teams (development checkout)
+- https://aictx.org/TEAM.html
+- Use aictx team status for launched team sessions. Review drift before claiming.
+
 Shared decisions (development checkout)
 - https://aictx.org/DECISIONS.html
 - Skip AICTX for self-contained work. Use aictx decision show --file PATH for linked rules. Only run checks with an explicitly chosen runner in a trusted project. No init is required.

@@ -85,20 +85,26 @@ def handle_request(
                 "protocolVersion": protocol_version,
                 "serverInfo": {"name": "aictx", "version": __version__},
                 "capabilities": {"tools": {}}
-                if profile == "core"
+                if profile in {"core", "team"}
                 else {"tools": {}, "resources": {}, "prompts": {}},
             },
         )
-    if profile == "core":
+    if profile in {"core", "team"}:
+        specs = core.TOOLS
+        if profile == "team":
+            from .. import team_cli
+
+            specs = {**specs, "aictx_team": team_cli.TOOL}
         if method == "tools/list":
-            return _result(
-                req, {"tools": [{"name": k, **v} for k, v in core.TOOLS.items()]}
-            )
+            return _result(req, {"tools": [{"name": k, **v} for k, v in specs.items()]})
         if method == "tools/call":
             arguments = params.get("arguments", {})
             if not isinstance(arguments, dict):
                 return _error_response(req, -32602, "Invalid arguments")
-            data = core.call(repo, str(params.get("name", "")), arguments, agent_id)
+            if profile == "team" and params.get("name") == "aictx_team":
+                data = team_cli.call(repo, arguments, agent_id)
+            else:
+                data = core.call(repo, str(params.get("name", "")), arguments, agent_id)
             return _result(
                 req,
                 {
@@ -241,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", default=".")
     parser.add_argument(
         "--profile",
-        choices=["core", "readonly", "standard", "full"],
+        choices=["core", "team", "readonly", "standard", "full"],
         default=DEFAULT_MCP_PROFILE,
     )
     parser.add_argument("--agent-id", default="")

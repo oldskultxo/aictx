@@ -11,7 +11,7 @@ PROFILE_TOOLS = {"readonly": READONLY_TOOLS, "standard": STANDARD_TOOLS, "full":
 
 
 def allowed_tools(profile: str) -> set[str]:
-    if profile == "core":
+    if profile in {"core", "team"}:
         from .core import TOOLS
-        return set(TOOLS)
+        return set(TOOLS) | ({"aictx_team"} if profile == "team" else set())
     return set(PROFILE_TOOLS.get(profile, set()))

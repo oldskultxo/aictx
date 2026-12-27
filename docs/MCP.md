@@ -3,6 +3,8 @@ title: "MCP"
 description: "AICTX includes a local Model Context Protocol (MCP) server that exposes repo-local continuity as MCP tools, resources, and prompts."
 ---
 
+[Local agent teams](TEAM.md) use the optional `team` MCP profile (core plus `aictx_team`) or CLI. The board lives in the common Git directory under `aictx-team/board.sqlite3`. Client hooks require explicit installation in each checkout.
+
 # AICTX MCP
 
 ## Task-scoped calls
@@ -57,7 +59,7 @@ aictx install --no-mcp
 aictx init --no-mcp
 ```
 
-Choose a profile with `--mcp-profile core|readonly|standard|full`. Classic init selects `full` unless overridden.
+Choose a profile with `--mcp-profile core|team|readonly|standard|full`. Classic init selects `full` unless overridden.
 
 ## Profiles
 

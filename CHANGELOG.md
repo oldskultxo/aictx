@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added opt-in local agent teams with transactional file reservations, reviewed recovery, client hooks and a team MCP profile.
+
 - Added portable decision records, Git-based regression selection, a caller-supplied test runner and file lookup through core recall.
 - Made transfer guidance opt-in per task, added brief reads and expanded local import coverage in Python, Java, JS/TS and Ruby.
 

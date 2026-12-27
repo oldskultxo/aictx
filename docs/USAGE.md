@@ -3,6 +3,8 @@ title: "AICTX CLI Usage"
 description: "Public AICTX commands for setup, agent lifecycle, diagnostics, inspection, and cleanup."
 ---
 
+[Local agent teams](TEAM.md) use the optional `team` MCP profile (core plus `aictx_team`) or CLI. The board lives in the common Git directory under `aictx-team/board.sqlite3`. Client hooks require explicit installation in each checkout.
+
 # Usage
 
 ## Shared decisions

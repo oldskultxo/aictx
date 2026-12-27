@@ -75,8 +75,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args and args[0] == "mcp-server":
         from .mcp.server import main as serve
         return serve(args[1:])
-    if args and args[0] in {"transfer", "decision"}:
-        if args[0] == "decision":
+    if args and args[0] in {"transfer", "decision", "team"}:
+        if args[0] == "team":
+            from .team_cli import register
+        elif args[0] == "decision":
             from .decisions_cli import register
         else:
             from .transfer_cli import register

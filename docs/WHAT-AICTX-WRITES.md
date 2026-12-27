@@ -3,6 +3,8 @@ title: "What AICTX Writes"
 description: "Inspect the repo-local and optional portable files AICTX creates during install, init, resume, finalize, and view."
 ---
 
+[Local agent teams](TEAM.md) use the optional `team` MCP profile (core plus `aictx_team`) or CLI. The board lives in the common Git directory under `aictx-team/board.sqlite3`. Client hooks require explicit installation in each checkout.
+
 # What AICTX writes
 
 `aictx decision add` writes one reviewable `.aictx-decisions/ID.json` outside private state. Commit it intentionally. Read-only decision commands require no initialization. [Details](DECISIONS.md)

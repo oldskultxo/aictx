@@ -10,7 +10,9 @@
 
 When an agent touches the refund calculation, which decision matters and which test should run? AICTX links a short rationale to source and test paths. Git carries that mapping across clones. Your CI runner can act on it without a model call.
 
-[Decision guide](docs/DECISIONS.md) · [Task transfers](docs/TRANSFERS.md) · [Measurements](docs/BENCHMARKS.md) · [Compatibility](docs/UPGRADE.md)
+[Decision guide](docs/DECISIONS.md) · [Local agent teams](docs/TEAM.md) · [Task transfers](docs/TRANSFERS.md) · [Measurements](docs/BENCHMARKS.md) · [Compatibility](docs/UPGRADE.md)
+
+Running Claude Code, Codex or Copilot CLI side by side? Use [team mode](docs/TEAM.md) to reserve files across linked Git worktrees, pass decisions to the next agent and flag changed inputs before work resumes.
 
 ## Try a decision
 
