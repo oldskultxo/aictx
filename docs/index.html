@@ -2,19 +2,54 @@
 title: AICTX
 description: Link decisions to regression tests, hand off tasks and coordinate coding agents across Git worktrees.
 section: home
+redirect_from:
+  - /INSTALLATION.html
+  - /OFFICIAL_PROJECT.html
+  - /QUICK-START.html
+  - /QUICKSTART.html
+  - /TECHNICAL_DOCUMENTATION.html
+  - /TECHNICAL_OVERVIEW.html
+  - /USAGE.html
+  - /USER_MANUAL.html
+  - /compare/
+  - /compare/aictx-vs-agents-md.html
+  - /compare/aictx-vs-chat-history.html
+  - /compare/aictx-vs-long-context.html
+  - /compare/aictx-vs-vector-database.html
+  - /compare/coding-agent-continuity-approaches.html
+  - /official/
 ---
 <p class="label">LOCAL CLI &amp; MCP · PYTHON 3.11+</p>
 <h1>Keep coding agents from undoing each other’s work.</h1>
-<p class="lead">Show the test behind a decision, flag stale handoffs and reserve files before two agents edit them. Use each feature independently in your repository.</p>
+<p class="lead">Claude Code is editing billing.py. Codex needs the same file. AICTX flags the conflict before a second agent takes the task. Copilot CLI can keep working on the docs.</p>
+<div class="start"><code>python -m pip install aictx</code><a href="#demo">Try the conflict demo ↓</a></div>
+<p class="fine">Python 3.11+ · No runtime dependencies · No model calls by AICTX</p>
+<p class="fine">Using 7.x? <a href="/UPGRADE.html">Read the upgrade guide</a> before switching.</p>
+<figure><img src="/images/agent-team.svg" width="760" height="366" alt="Claude holds billing.py. Codex is refused a second claim. Copilot takes README.md. Claude hands the first task to Codex for review.">
+<figcaption>One local Git repository. Reservations also work across linked worktrees.</figcaption></figure>
 <div class="grid">
 <section><h2>Protect a decision</h2><p>When billing code changes, find the reason for per-line rounding and select its regression test.</p><a href="/DECISIONS.html">Link a test →</a></section>
 <section><h2>Switch sessions</h2><p>Resume one task by ID. See whether the inputs have changed since the last successful check.</p><a href="/TRANSFERS.html">Hand off work →</a></section>
 <section><h2>Work in parallel</h2><p>Reserve files for Claude Code, Codex or Copilot CLI across linked worktrees on one machine.</p><a href="/TEAM.html">Try a team →</a></section>
 </div>
-<h2>Try it on AICTX itself</h2>
-<p>In a fresh virtual environment, install from the repository and inspect the decision behind dependency tracking.</p>
-<pre><code>git clone https://github.com/oldskultxo/aictx.git
-cd aictx
-python -m pip install .
-aictx decision show --file src/aictx/scope.py</code></pre>
-<p>Already using 7.x? Read the <a href="/UPGRADE.html">migration guide</a> before replacing your installation.</p>
+<h2 id="demo">Try a collision</h2>
+<p>Run these commands in an empty temporary directory after installing AICTX in a virtual environment. Git is required. The client names are labels, so you can run this without any AI accounts.</p>
+<pre><code>git init -q
+aictx team add R7 --agent-id lead --goal "Round refunds per line" --file billing.py
+aictx team add R8 --agent-id lead --goal "Review tax" --file billing.py
+aictx team claim R7 --agent-id claude
+aictx team claim R8 --agent-id codex</code></pre>
+<p>The final claim exits with code 2. You know who holds the file and which task to check.</p>
+<pre class="conflict"><code>{"error": "Scope reserved by claude on R7"}</code></pre>
+<p>Now let Claude hand the original task to Codex. The next claim returns the decision to round per line.</p>
+<pre><code>aictx team handoff R7 --agent-id claude --revision 2 --to codex --summary "Review rounding" --decision "Round per line"
+aictx team claim R7 --agent-id codex</code></pre>
+<p>Use <code>aictx team status R7</code> for the current revision. <a href="/TEAM.html">Optional hooks</a> check supported edit events. Shell commands and direct writes can bypass them.</p>
+<h2>What changes?</h2>
+<table><thead><tr><th>Situation</th><th>Without AICTX</th><th>With AICTX</th></tr></thead>
+<tbody><tr><td>Overlapping tasks</td><td>Compare scopes manually</td><td>The second claim identifies the owner</td></tr>
+<tr><td>Changed inputs</td><td>Check a previous report against the diff</td><td>Detected drift invalidates earlier check evidence</td></tr>
+<tr><td>Regression risk</td><td>Find the reason and test by hand</td><td>Look up both from changed paths</td></tr></tbody></table>
+<h2>Eight competing claims. One owner.</h2>
+<p>In each of three trials, eight local CLI processes requested the same file for different tasks. AICTX accepted one claim and refused seven. This tests the local queue. Actual client behavior depends on the tools and hooks in use.</p>
+<p><a href="/BENCHMARKS.html">Reproduce the experiment →</a> · <a href="https://github.com/oldskultxo/aictx">Explore the source</a></p>

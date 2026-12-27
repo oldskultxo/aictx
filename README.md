@@ -1,53 +1,72 @@
-# AICTX 8
+# AICTX
 
-[![CI](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml/badge.svg)](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml) · [Documentation](https://aictx.org/) · [Upgrading from 7](docs/UPGRADE.md)
+**Keep coding agents from undoing each other’s work.**
 
-**Keep decisions tied to tests and pass work between coding agents.** AICTX runs locally with Python 3.11+ and the standard library. Git carries shared decisions and coordinates linked worktrees. No account or background service is required.
+[![PyPI version](https://img.shields.io/pypi/v/aictx)](https://pypi.org/project/aictx/)
+[![Downloads per month](https://img.shields.io/pypi/dm/aictx)](https://pypistats.org/packages/aictx)
+[![8.0.0 wheel size](https://img.shields.io/badge/8.0.0_wheel-31.1_KiB-26765d)](https://pypi.org/project/aictx/8.0.0/#files)
+[![CI](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml/badge.svg)](https://github.com/oldskultxo/aictx/actions/workflows/ci.yml)
 
-| When | Start here | Stored in |
-|---|---|---|
-| A change could break an old decision | [Decision checks](docs/DECISIONS.md) | Reviewed JSON in Git |
-| A new session needs a specific task | [Task transfers](docs/TRANSFERS.md) | Private SQLite in the checkout |
-| Two agents might edit the same file | [Local teams](docs/TEAM.md) | SQLite in the common Git directory |
+Claude Code is changing how refunds round. Codex picks up a second task touching the same file. AICTX flags the overlap before Codex starts, while Copilot CLI can work on the docs. When Claude hands over the task, Codex can see why rounding happens per line and which test protects it.
 
-## Try a decision in this checkout
+[![Claude reserves billing.py, Codex gets a conflict and Copilot takes README.md. Claude then hands the task to Codex.](https://raw.githubusercontent.com/oldskultxo/aictx/main/docs/images/agent-team.svg)](https://aictx.org/TEAM.html)
 
-Use a virtual environment. Install from this checkout for version 8. Check the version before using the examples.
+**Local CLI and MCP · Python 3.11+ · No runtime dependencies or model calls by AICTX**
+
+## Try a collision
+
+Use a virtual environment and Git. [Upgrading from 7.x?](https://aictx.org/UPGRADE.html) Review the breaking changes first.
 
 ```sh
-python -m pip install . pytest
-aictx --version
-aictx decision show --file src/aictx/scope.py
-aictx decision check --all --run python -m pytest -q
+python -m pip install aictx
 ```
 
-In your own repository, link a rationale to existing source and test paths. Commit the resulting file under `.aictx-decisions/`. Use a trusted runner and keep your full test suite in CI.
+Run in a disposable directory. The agent names below are labels. You can try the whole exchange without installing any coding clients.
+
+```sh
+git init -q
+aictx team add R7 --agent-id lead --goal "Round refunds per line" --file billing.py
+aictx team add R8 --agent-id lead --goal "Review tax" --file billing.py
+aictx team claim R7 --agent-id claude
+aictx team claim R8 --agent-id codex
+```
+
+The last command exits with code 2 and identifies the owner.
+
+```json
+{"error": "Scope reserved by claude on R7"}
+```
+
+Pass the original task to Codex. These revisions assume no intervening edits.
+
+```sh
+aictx team handoff R7 --agent-id claude --revision 2 --to codex --summary "Review rounding" --decision "Round per line"
+aictx team claim R7 --agent-id codex
+```
+
+The final claim returns the decision. In a real session, read `aictx team status R7` for the latest revision. [Set up client hooks](https://aictx.org/TEAM.html) to check supported edits. Reservations are cooperative and shell writes can bypass them.
+
+## What changes in your workflow?
+
+| Situation | Without AICTX | With AICTX |
+|---|---|---|
+| Two tasks touch one file | Compare task scopes or coordinate in chat | [Team mode](https://aictx.org/TEAM.html) rejects overlapping claims across linked Git worktrees on one machine |
+| A dependency changed after a check | Compare the handoff with the current diff | [A transfer](https://aictx.org/TRANSFERS.html) flags detected drift and retires stale evidence in the same checkout |
+| A change could undo a decision | Find the rationale and relevant test by hand | [A decision](https://aictx.org/DECISIONS.html) links Git paths to a reason and regression tests |
+
+Use each feature independently. For a self-contained request you can skip AICTX. Separate clones share committed decisions through Git. Private task databases stay local.
+
+## Check a decision in your own repository
+
+Use existing paths. Commit the new JSON record under `.aictx-decisions/`. In a trusted project with pytest installed, run the matching tests for your changes.
 
 ```sh
 aictx decision add refund --why "Round each line before summing" --file billing.py --test tests/test_billing.py
 aictx decision check --base HEAD --run python -m pytest -q
 ```
 
-## Hand off a task
+## What we measured
 
-```sh
-aictx init
-aictx transfer start R7 --goal "Check refund rounding" --agent-id claude --file billing.py
-aictx transfer resume R7 --brief
-```
+In three local runs, eight CLI processes competed for one file under eight different task IDs. **Each run accepted one claim and refused seven.** The experiment measures reservation behavior. It makes no prediction about model costs, productivity or client compliance.
 
-Review changed inputs and rerun checks when needed. A saved report alone cannot verify a result. For a self-contained request you can skip AICTX.
-
-## Coordinate clients
-
-From a trusted Git root, install project hooks for your chosen client. Enable them in the client before starting. Replace billing.py with your own path.
-
-```sh
-aictx team hooks codex
-aictx team add R8 --agent-id lead --goal "Review rounding" --file billing.py --to codex
-aictx team run codex
-```
-
-Claude Code and Copilot CLI use `claude` and `copilot`. Reservations are cooperative. Shell writes can bypass edit hooks. Different clones have independent queues. See [what was tested](docs/BENCHMARKS.md).
-
-[Local MCP setup](docs/MCP.md) · [Agent integrations](integrations/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Reproduce the experiment](https://aictx.org/BENCHMARKS.html) · [Raw CSV](https://github.com/oldskultxo/aictx/blob/main/benchmarks/results/reservations.csv) · [MCP](https://aictx.org/MCP.html) · [Contributing](https://github.com/oldskultxo/aictx/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/oldskultxo/aictx/blob/main/CHANGELOG.md)

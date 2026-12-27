@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 366" width="760" height="366" role="img" aria-labelledby="title desc">
+  <title id="title">Three agents, two files, one conflict</title>
+  <desc id="desc">Claude Code holds billing.py. AICTX declines a second claim by Codex. Copilot CLI takes README.md. Claude then hands the billing task to Codex for review.</desc>
+  <rect width="760" height="366" rx="20" fill="#0d1726"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#eef5ff" font-size="21">
+    <g fill="#a5bbd6" font-size="15" font-weight="bold" letter-spacing="2">
+      <text x="32" y="40">CLIENT</text><text x="260" y="40">FILE</text><text x="512" y="40">AICTX TEAM</text>
+    </g>
+    <path d="M32 57H728 M32 121H728 M32 185H728 M32 249H728" stroke="#304058"/>
+    <text x="32" y="97">Claude Code</text><text x="32" y="161">Codex</text><text x="32" y="225">Copilot CLI</text>
+    <g font-family="DejaVu Sans Mono, monospace" fill="#c3d5ec">
+      <text x="260" y="97">billing.py</text><text x="260" y="161">billing.py</text><text x="260" y="225">README.md</text>
+    </g>
+    <path d="M191 89h43l-7 -7m7 7-7 7 M191 153h43l-7 -7m7 7-7 7 M191 217h43l-7 -7m7 7-7 7" fill="none" stroke="#869dbd" stroke-width="2"/>
+    <g fill="#70e6bc">
+      <circle cx="520" cy="89" r="6"/><text x="542" y="97">Reserved</text>
+      <circle cx="520" cy="217" r="6"/><text x="542" y="225">Reserved</text>
+    </g>
+    <g fill="#ffc16b"><path d="M520 144l9 9-9 9-9-9z"/><text x="542" y="161">Claim refused</text></g>
+    <rect x="22" y="268" width="716" height="76" rx="12" fill="#182c40"/>
+    <text x="42" y="299" fill="#70e6bc" font-size="17" font-weight="bold">NEXT   /   Claude Code hands R7 to Codex</text>
+    <text x="42" y="327" font-size="18">Codex claims R7 and reviews the rounding decision.</text>
+  </g>
+</svg>

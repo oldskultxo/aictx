@@ -1,5 +1,6 @@
 include docs/*.md
-include docs/llms.txt
+include docs/llms*.txt
+include scripts/generate-agent-docs.py
 recursive-include integrations *
 include scripts/generate-agent-integrations.py
 include .agents/plugins/marketplace.json
