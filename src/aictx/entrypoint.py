@@ -10,7 +10,20 @@ from .scaffold import init_transfer_scaffold
 
 def initialize(args):
     try:
-        created = init_transfer_scaffold(Path(args.repo).resolve())
+        repo = Path(args.repo).resolve()
+        if (repo / ".git").exists():
+            from . import exclusions
+            from .setup import write
+
+            with exclusions.locked(repo) as ignore:
+                exclusions.tracked(repo, set())
+                data = ignore.read_bytes() if ignore.exists() else b""
+                if b"/.aictx/" not in data.splitlines():
+                    write(ignore, exclusions.private_rule(data))
+                created = init_transfer_scaffold(repo, update_gitignore=False)
+                exclusions.verify(repo, set())
+        else:
+            created = init_transfer_scaffold(repo)
     except (OSError, ValueError) as exc:
         raise SystemExit(str(exc)) from exc
     print(json.dumps({"created": created}))

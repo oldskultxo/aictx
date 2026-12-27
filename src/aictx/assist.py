@@ -183,6 +183,11 @@ def register(sub):
     p = command("setup", "Configure a trusted Git checkout for local clients")
     p.add_argument("--client", dest="clients", action="append", choices=CONFIG)
     p.add_argument("--visibility", dest="mode", choices=MODES)
+    p.add_argument(
+        "--shared",
+        action="store_true",
+        help="Allow edits to existing settings and leave integrations visible to Git",
+    )
     p.add_argument("--no-mcp", action="store_true")
     p.add_argument(
         "--remove",

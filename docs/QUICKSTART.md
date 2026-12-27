@@ -15,11 +15,11 @@ Use Git and Python 3.11+ in a POSIX shell. Start in an empty directory. AICTX 8.
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --upgrade "aictx>=8.1,<9"
+python -m pip install --upgrade "aictx>=8.1.1,<9"
 aictx --version
 ```
 
-Check for 8.1.0 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
+Check for 8.1.1 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
 
 ## 2. Verify a handoff without an AI account
 
@@ -41,7 +41,7 @@ Expect `hooks_on_disk.codex` to be true and discovery to return `outcome` **foun
 
 Launch Codex in refund-demo. Review and approve the project hooks and MCP server. Ask **“Continue the refund work Claude left. Which rounding rule was recorded?”** Expect the same decision. The client must choose to call discovery. Review its tool trace to check that it did.
 
-For your own trusted Git project, change to its root and run `aictx setup` once to detect installed clients, or select them explicitly with `--client codex`, `--client claude` or `--client copilot`. Review Git changes including untracked files, then restart and approve each client. Ask it to **“Save this decision and the next step for the next session”** before switching. Automatic edit observations alone cannot capture intent.
+For your own trusted Git project, change to its root and run `aictx setup` once to detect installed clients, or select them explicitly with `--client codex`, `--client claude` or `--client copilot`. Review `changed` and `skipped`, then restart and approve each client. Local setup leaves existing files alone and excludes new integrations through Git info/exclude. A skipped file may leave a hook, guidance or MCP unavailable. Use [shared setup](ASSIST.md) to merge settings deliberately. Ask it to **“Save this decision and the next step for the next session”** before switching. Automatic edit observations alone cannot capture intent.
 
 ## If nothing happens
 

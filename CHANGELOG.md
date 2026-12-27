@@ -1,5 +1,11 @@
 # Changelog
 
+## 8.1.1
+
+- Keep new integrations local by default using Git info/exclude. Report skipped existing files. Use `setup --shared` to merge and share settings.
+- Preserve private state on removal, drop managed integration exclusions and require explicit consent to remove tracked entries. Git-root init also leaves .gitignore untouched.
+- See [upgrade and worktree notes](docs/ASSIST.md) before migrating a previous installation.
+
 ## 8.1.0
 
 - Add a tested quickstart and replace historical benchmark tables with reproducible 8.1 measurements.
