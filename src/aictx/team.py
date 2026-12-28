@@ -57,7 +57,7 @@ def board(repo):
             "CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL)"
         )
         columns = {r[1] for r in db.execute("PRAGMA table_info(edits)")}
-        for column in ("worktree", "branch", "pending", "changes"):
+        for column in ("worktree", "branch", "pending", "changes", "session_key"):
             if column not in columns:
                 db.execute(
                     f"ALTER TABLE edits ADD COLUMN {column} "

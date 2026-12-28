@@ -19,6 +19,7 @@ EVENTS = {
     "SessionStart": "start",
     "PreToolUse": "before",
     "PostToolUse": "after",
+    "SubagentStop": "subagent-stop",
     "SessionEnd": "end",
 }
 EDITORS = {
@@ -35,6 +36,12 @@ EDITORS = {
     "multi_replace_string_in_file",
     "delete_file",
 }
+
+
+def events_for(client):
+    for event in EVENTS:
+        if event != "SubagentStop" or client != "copilot":
+            yield event
 
 
 def entry(client, event):
@@ -69,8 +76,8 @@ def configured(repo, client, *, require_end=False):
     data = json.loads(path.read_bytes())
     if not isinstance(data, dict) or not isinstance(data.get("hooks"), dict):
         return False
-    for event in EVENTS:
-        if event == "SessionEnd" and not require_end:
+    for event in events_for(client):
+        if event in ("SessionEnd", "SubagentStop") and not require_end:
             continue
         name = event[0].lower() + event[1:] if client == "copilot" else event
         if entry(client, event) not in data["hooks"].get(name, []):
@@ -94,7 +101,7 @@ def configure(repo, client, remove, *, only=None, added=None):
         raise TypeError("Expected an object with hook settings")
     hooks = data.setdefault("hooks", {})
     changed = False
-    for event in EVENTS:
+    for event in events_for(client):
         if only is not None and event not in only:
             continue
         name = event[0].lower() + event[1:] if client == "copilot" else event
@@ -181,6 +188,13 @@ def response(client, phase, **values):
 
 
 def hook(client, phase):
+    result = _handle(client, phase)
+    if client == "codex" and phase == "subagent-stop":
+        return {}  # Codex expects JSON even when there is nothing to report.
+    return result
+
+
+def _handle(client, phase):
     actor = os.getenv("AICTX_TEAM_AGENT")
     task = os.getenv("AICTX_TEAM_TASK")
     transfer_id = (
@@ -198,11 +212,11 @@ def hook(client, phase):
         config = settings(repo)
         if auto and client not in config.get("clients", []):
             return None
-        if phase == "end":
+        if phase in ("end", "subagent-stop"):
             if not task and client in config.get("clients", []):
                 from .automatic import release
 
-                release(repo, client, event)
+                release(repo, client, event, subagent=phase == "subagent-stop")
             return None
         if phase == "start":
             record(repo, "hook_start_" + client)

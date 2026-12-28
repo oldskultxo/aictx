@@ -12,21 +12,47 @@ from .transfer import fingerprint
 TTL = 300
 
 
-def owner_key(repo, client, event, branch=None):
+def _session(event):
     session = event.get("session_id") or event.get("sessionId")
     if not isinstance(session, str) or not session.strip():
         raise ValueError(
             "Missing session ID. Use aictx team run with an explicit task."
         )
-    agent = event.get("agent_id") or event.get("agentId") or ""
+    return session
+
+
+def _agent(event):
+    agent = event.get("agent_id") or event.get("agentId")
+    return agent if isinstance(agent, str) and agent.strip() else ""
+
+
+def _session_key(repo, client, event):
+    # The checkout can switch branches before the parent exits.
+    raw = json.dumps([str(repo), client, _session(event)])
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def owner_key(repo, client, event, branch=None):
+    session, agent = _session(event), _agent(event)
     raw = json.dumps([str(repo), branch or branch_id(repo), client, session, agent])
     return client + "-" + hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
-def release(repo, client, event):
-    key = owner_key(repo, client, event)
+def release(repo, client, event, *, subagent=False):
+    if subagent and not _agent(event):
+        return  # Never fall back to releasing the shared parent identity.
     with board(repo) as db:
-        db.execute("UPDATE edits SET expires=0 WHERE owner=?", (key,))
+        if subagent:
+            key = owner_key(repo, client, event)
+            db.execute("UPDATE edits SET expires=0 WHERE owner=?", (key,))
+        else:
+            # Older boards have no session mapping. Only the parent is derivable.
+            parent = owner_key(repo, client, {"session_id": _session(event)})
+            db.execute(
+                """UPDATE edits SET expires=0 WHERE expires>0 AND
+                (session_key=? OR (session_key IS NULL AND owner=?))""",
+                (_session_key(repo, client, event), parent),
+            )
 
 
 def edit(repo, client, event, phase, files):
@@ -50,11 +76,14 @@ def edit(repo, client, event, phase, files):
             error, warnings = reservations(db, jobs, names, repo, now, key)
             if error:
                 raise ValueError(error)
+            session_key = _session_key(repo, client, event)
             for name in names:
                 db.execute(
-                    """INSERT INTO edits(owner,path,expires,updated,worktree,branch,pending) VALUES(?,?,?,?,?,?,1)
-                    ON CONFLICT(owner,path) DO UPDATE SET expires=excluded.expires,updated=excluded.updated,pending=1""",
-                    (key, name, now + TTL, now, str(repo), branch),
+                    """INSERT INTO edits(owner,path,expires,updated,worktree,branch,pending,session_key)
+                    VALUES(?,?,?,?,?,?,1,?)
+                    ON CONFLICT(owner,path) DO UPDATE SET expires=excluded.expires,
+                    updated=excluded.updated,pending=1,session_key=excluded.session_key""",
+                    (key, name, now + TTL, now, str(repo), branch, session_key),
                 )
         else:
             for name in names:
