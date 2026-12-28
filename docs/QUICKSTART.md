@@ -19,7 +19,7 @@ python -m pip install --upgrade "aictx>=8.2,<9"
 aictx --version
 ```
 
-Check for 8.2.0 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
+Check for 8.2.1 or a newer 8.x release. Keep the environment active when launching your client. If you already have the source checked out, install with `python -m pip install .` from its root instead.
 
 ## 2. Verify a handoff without an AI account
 

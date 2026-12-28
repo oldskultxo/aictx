@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 8.2.1
 
 - Release an identified Claude Code or Codex worker’s automatic edit reservations on `SubagentStop`. On `SessionEnd`, also release remaining workers in that checkout and session. Explicit team leases stay active.
 - Rerun setup to install the new hooks. See [upgrade instructions and Codex shared identity limits](docs/ASSIST.md).

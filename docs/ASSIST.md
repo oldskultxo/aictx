@@ -7,7 +7,7 @@ description: "Configure local hooks, discover unfinished work, tune notices and 
 
 ## Enable 8.2 once per trusted checkout
 
-Start with the [8.2 quickstart](QUICKSTART.md). Confirm `aictx --version` prints 8.2.0 and make sure the clients can find the same executable on PATH. At the root of your project run:
+Start with the [8.2 quickstart](QUICKSTART.md). Confirm `aictx --version` prints 8.2.1 and make sure the clients can find the same executable on PATH. At the root of your project run:
 
 ```sh
 aictx setup
