@@ -24,6 +24,8 @@ On first setup, AICTX detects codex, claude and copilot on PATH. To choose clien
 
 Git info/exclude applies across linked worktrees. AICTX keeps separate blocks per checkout and skips paths already visible as untracked files in another linked checkout. A new file at the same path in a sibling worktree can also be ignored. Check with `git check-ignore -v AGENTS.md`. Another checkout’s local block can keep a shared path hidden. Remove local integrations before switching to a branch that tracks those paths.
 
+**Adding worker cleanup to an existing installation.** After installing a build with this fix, rerun `aictx setup` in each managed checkout with your original options (including `--shared` or `--no-mcp` if used). For standalone hooks rerun `aictx team hooks claude` or `aictx team hooks codex`. Review skipped files, restart the clients and approve any hook changes. For setup-managed clients, `aictx diagnose` reports incomplete hooks until the new entries are present. Old worker reservations without a session mapping can take up to five minutes to expire.
+
 **Upgrading from 8.1.0.** Existing files and .gitignore entries stay in place. To recreate integrations locally, review old changes, run `aictx setup --remove` then `aictx setup`. Removal of managed entries in tracked files requires `aictx setup --remove --shared`.
 
 | Client | Guidance | Hooks | MCP |
@@ -58,7 +60,15 @@ Without goal words, discovery also returns up to ten recent file observations, f
 
 ## During edits
 
-Ordinary sessions need no launcher after setup. Supported pre-edit events reserve all requested files together for five minutes on the local Git board. Other sessions in the same checkout must wait or choose another file. In another linked worktree, overlapping paths produce a warning and editing can continue. SessionEnd releases these short reservations. A crash leaves them to expire. An observed edit records a path, fingerprint, time and pseudonymous owner. Only new fingerprints count as observations. Older records age out of discovery after 30 days and are pruned on edit activity.
+Ordinary sessions need no launcher after setup. Supported pre-edit events reserve all requested files together for five minutes on the local Git board. Other sessions in the same checkout must wait or choose another file. In another linked worktree, overlapping paths produce a warning and editing can continue. When the client sends `SessionEnd`, AICTX releases the automatic reservations of the parent and its workers in this checkout, including any workers whose stop event was missed. Other sessions, other clients and explicit team leases keep their reservations. A crash without either event leaves the reservations to expire.
+
+### One worker per request
+
+With [Claude Code](https://code.claude.com/docs/en/hooks#subagentstop), worker A reserves `billing.py` on its first edit. Worker B cannot edit it while A holds the reservation. When `SubagentStop` identifies A, B can retry immediately. The parent and other workers keep their files.
+
+[Codex](https://developers.openai.com/codex/hooks/) documents the parent session ID for subagents and an `agent_id` on `SubagentStop`. Its `PreToolUse` contract does not guarantee an `agent_id`. When edit events omit it, siblings and the parent share one identity. AICTX cannot block overlapping edits between them or safely release that shared reservation on a worker stop. Use separate sessions or worktrees for parallel edits in that case. A stop without a worker ID never frees the parent. Copilot hooks are unchanged.
+
+Releasing a reservation preserves observations. An observed edit records a path, fingerprint, time and pseudonymous owner. Only new fingerprints count as observations. Older records age out of discovery after 30 days and are pruned on edit activity.
 
 Explicit [team tasks](TEAM.md) keep their own 30-minute lease and reviewed recovery rules. If there is unfinished team work at startup, the hook supplies a session label. The agent can pass it to `aictx team claim ID --agent-id NAME --session LABEL` or the equivalent MCP call to bind the session to that scope. Closing the session never finishes the task. Without a startup label use `aictx team run` or its attach option. A missing session identifier blocks automatic reservations on recognized edits. For long-running work use explicit tasks.
 

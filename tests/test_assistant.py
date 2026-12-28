@@ -15,7 +15,7 @@ from aictx.decisions_cli import add
 from aictx.mcp.server import handle_request
 from aictx.setup import setup, visibility
 from aictx.team import execute
-from aictx.team_hooks import CONFIG, configured, hook
+from aictx.team_hooks import CONFIG, EVENTS, configured, hook
 from aictx.transfer import perform
 
 
@@ -100,9 +100,9 @@ def event(repo, client, sid, path="a.py"):
     return data
 
 
-def fire(monkeypatch, repo, client, sid, phase, path="a.py"):
+def fire(monkeypatch, repo, client, sid, phase, path="a.py", **fields):
     monkeypatch.setattr(
-        sys, "stdin", StringIO(json.dumps(event(repo, client, sid, path)))
+        sys, "stdin", StringIO(json.dumps({**event(repo, client, sid, path), **fields}))
     )
     result = hook(client, phase) or {}
     return result.get("hookSpecificOutput", result)
@@ -184,6 +184,9 @@ def test_manual_and_auto(repo, monkeypatch):
     )
     (repo / "a.py").write_text("change")
     fire(monkeypatch, repo, "claude", "s", "after")
+    fire(monkeypatch, repo, "claude", "s", "subagent-stop", agent_id="A")
+    fire(monkeypatch, repo, "claude", "s", "end")
+    assert execute(repo, "status", task_id="R")["state"] == "active"
     assert execute(repo, "status", task_id="R")["revision"] == 3
     execute(
         repo,
@@ -359,3 +362,68 @@ def test_transfer_observer_does_not_bypass_auto(repo, monkeypatch):
     (repo / "a.py").write_text("edited")
     fire(monkeypatch, repo, "claude", "s", "after")
     assert perform(repo, "resume", task_id="T")["recovery"]["edited"] == ["a.py"]
+
+
+@pytest.mark.parametrize("client", ["claude", "codex"])
+def test_worker_handoff(repo, monkeypatch, client):
+    setup(repo, [client])
+
+    def worker(agent, phase, path="billing.py"):
+        return fire(monkeypatch, repo, client, "parent", phase, path, agent_id=agent)
+
+    assert not worker("A", "before")
+    (repo / "billing.py").write_text("amount = 42")
+    assert not worker("A", "after")
+    assert worker("B", "before")["permissionDecision"] == "deny"
+    assert not worker("B", "before", "b.py")
+    assert not worker("A", "subagent-stop")
+    assert not worker("B", "before")
+    assert not worker("A", "subagent-stop")
+    assert worker("C", "before", "b.py")["permissionDecision"] == "deny"
+    assert worker("C", "before")["permissionDecision"] == "deny"
+
+
+def test_parent_end_cleans_only_own_family(repo, monkeypatch):
+    setup(repo, ["claude", "codex"])
+    for client, sid, agent, path in [
+        ("claude", "p", "", "parent.py"),
+        ("claude", "p", "A", "a.py"),
+        ("claude", "p", "B", "b.py"),
+        ("claude", "other", "A", "other.py"),
+        ("codex", "p", "A", "codex.py"),
+    ]:
+        assert not fire(monkeypatch, repo, client, sid, "before", path, agent_id=agent)
+    fire(monkeypatch, repo, "claude", "p", "end")
+    remaining = execute(repo, "status")["reservations"]
+    assert {r["file"] for r in remaining} == {"other.py", "codex.py"}
+
+
+def test_codex_shared_owner_survives_worker_stop(repo, monkeypatch):
+    setup(repo, ["codex"])
+    assert not fire(monkeypatch, repo, "codex", "p", "before")
+    monkeypatch.setattr(sys, "stdin", StringIO(json.dumps(event(repo, "codex", "p"))))
+    assert hook("codex", "subagent-stop") == {}
+    for fields in ({}, {"agent_id": " "}, {"agent_id": "A"}):
+        fire(monkeypatch, repo, "codex", "p", "subagent-stop", **fields)
+        assert fire(monkeypatch, repo, "codex", "q", "before")["permissionDecision"] == "deny"
+    fire(monkeypatch, repo, "codex", "p", "end")
+    assert not fire(monkeypatch, repo, "codex", "q", "before")
+
+
+@pytest.mark.parametrize("client", ["claude", "codex"])
+def test_upgrade_worker_hooks(repo, client, monkeypatch):
+    with monkeypatch.context() as legacy:
+        legacy.delitem(EVENTS, "SubagentStop")
+        setup(repo, [client, "copilot"])
+    path = repo / CONFIG[client]
+    old = json.loads(path.read_text())
+    custom = {"hooks": [{"type": "command", "command": "custom"}]}
+    old["hooks"]["SubagentStop"] = [custom]
+    path.write_text(json.dumps(old))
+    assert not assist.diagnose(repo)["hooks_on_disk"][client]
+    setup(repo)
+    assert assist.diagnose(repo)["hooks_on_disk"][client]
+    assert not setup(repo)["changed"]
+    assert "subagentStop" not in json.loads((repo / CONFIG["copilot"]).read_text())["hooks"]
+    setup(repo, remove=True)
+    assert json.loads(path.read_text()) == {"hooks": {"SubagentStop": [custom]}}
